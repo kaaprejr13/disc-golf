@@ -819,6 +819,8 @@ fun SettingsScreen(vm: GameViewModel) {
                                             SyncResult.SUCCESS -> S.syncOk
                                             SyncResult.NOT_CONFIGURED -> S.syncNotConnected
                                             SyncResult.FAILED -> S.syncFailedMsg
+                                            SyncResult.BUSY -> S.syncBusy
+                                            SyncResult.OUTDATED -> S.syncOutdated
                                         }
                                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                     }

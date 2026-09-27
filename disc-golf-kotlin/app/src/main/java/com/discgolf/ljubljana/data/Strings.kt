@@ -112,6 +112,15 @@ object S {
     val syncCodeCopied get() = tr("Group code copied", "Koda skupine kopirana")
     val syncOk get() = tr("Synced", "Sinhronizirano")
     val syncFailedMsg get() = tr("Sync failed — check connection", "Sinhronizacija ni uspela — preveri povezavo")
+    val syncBusy get() = tr("Already syncing…", "Sinhronizacija že poteka …")
+    val syncOutdated get() = tr(
+        "Your group uses a newer app version — update the app to sync",
+        "Skupina uporablja novejšo različico aplikacije — posodobi aplikacijo za sinhronizacijo"
+    )
+    val syncConnectFailed get() = tr(
+        "Couldn't reach the group server — is Tailscale on?",
+        "Strežnika skupine ni mogoče doseči — je Tailscale vklopljen?"
+    )
     val syncBadCode get() = tr("Invalid group code", "Neveljavna koda skupine")
     val syncNever get() = tr("never synced yet", "še ni sinhronizirano")
     val syncJustNow get() = tr("just now", "pravkar")
