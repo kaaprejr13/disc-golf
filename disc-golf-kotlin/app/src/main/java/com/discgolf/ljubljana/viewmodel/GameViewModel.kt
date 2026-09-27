@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.discgolf.ljubljana.data.*
 import com.google.gson.Gson
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +58,11 @@ data class GameState(
     val h2hOpponent: String? = null, // for HEAD_TO_HEAD
     val resumable: ActiveGame? = null, // an interrupted round offered for resume on the Home screen
     val predictions: Map<String, PodiumPick> = emptyMap(), // pre-round podium predictions (predictor → pick)
+    // The round just saved by submitHole, for the Summary screen. History order can change under
+    // it (a sync can slip in a newer round from another phone), so never use gameHistory.first().
+    val finishedGameId: Long? = null,
+    // Some stored data couldn't be read and was quarantined; sync and auto-backup are paused.
+    val dataProblem: Boolean = false,
     // Group sync
     val syncConfigured: Boolean = false,
     val syncing: Boolean = false,
@@ -64,7 +70,7 @@ data class GameState(
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
-    private val repo = GameRepository(application)
+    private val repo = GameRepository.get(application)
     private val gson = Gson()
     private val _state = MutableStateFlow(GameState())
     val state: StateFlow<GameState> = _state.asStateFlow()
@@ -83,14 +89,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             seasonGoals = repo.loadGoals(),
             remindersEnabled = repo.loadRemindersEnabled(),
             handicapEnabled = repo.loadHandicapEnabled(),
-            strobeMode = repo.loadStrobe(),
+            // A phone upgraded from 1.1 may have strobe saved as on without ever having seen
+            // the flashing-lights warning; keep it off until the warning has been accepted.
+            strobeMode = repo.loadStrobe() && repo.loadStrobeWarned(),
             resumable = repo.loadActiveGame(),
             syncConfigured = repo.isSyncConfigured(),
-            lastSyncedAt = repo.loadLastSyncedAt()
+            lastSyncedAt = repo.loadLastSyncedAt(),
+            dataProblem = repo.hasLoadErrors()
         )
-        // Pull anyone else's rounds on launch (best-effort; no-op offline / unconfigured).
+        // No sync here: MainActivity's ON_START (onAppForeground) already fires one on launch,
+        // and a second concurrent trigger only doubled the server's snapshot churn.
+    }
+
+    /** The user has seen the unreadable-data notice: resume sync and auto-backup. */
+    fun acknowledgeDataProblem() {
+        repo.acknowledgeLoadErrors()
+        _state.value = _state.value.copy(dataProblem = false)
         maybeSync()
     }
+
+    /** Copies of stored data that couldn't be read, for sharing with whoever can repair them. */
+    fun quarantinedFiles(): List<java.io.File> = repo.quarantinedFiles()
 
     // ── Crash-safe resume ──────────────────────────────────────────────────
     /** Snapshot the live in-progress round to disk. No-op unless a round is underway. */
@@ -109,7 +128,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             jokerHoles = s.jokerHoles,
             playingHoles = s.playingHoles,
             halfRound = s.halfRound,
-            predictions = s.predictions
+            predictions = s.predictions,
+            savedAt = System.currentTimeMillis()
         ))
     }
 
@@ -188,14 +208,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleStrobe() {
         val on = !_state.value.strobeMode
+        // Never switch it on without the photosensitivity warning having been accepted.
+        if (on && !repo.loadStrobeWarned()) return
         repo.saveStrobe(on)
         _state.value = _state.value.copy(strobeMode = on)
+    }
+
+    /** True once the user has accepted the flashing-lights warning on this phone. */
+    fun strobeWarned(): Boolean = repo.loadStrobeWarned()
+
+    /** The user accepted the warning: remember that, then switch strobe on. */
+    fun acceptStrobeWarning() {
+        repo.saveStrobeWarned()
+        if (!_state.value.strobeMode) toggleStrobe()
     }
 
     /** Current win streak: consecutive most-recent rounds the player won (lowest total). */
     fun getWinStreak(player: String): Int {
         val games = _state.value.gameHistory
-            .filter { it.challengerMode == null && it.halfRound == null && it.players.any { p -> p.name == player } }
+            .filter { it.isCounted && it.players.any { p -> p.name == player } }
             .sortedByDescending { it.id }
         var streak = 0
         for (g in games) {
@@ -257,7 +288,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startNewCourse() {
         _state.value = _state.value.copy(
-            editingCourse = CourseData(name = "", holes = (1..18).map { HoleData(it, 3, 100, 3) }),
+            editingCourse = CourseData(id = CourseData.newId(), name = "", holes = (1..18).map { HoleData(it, 3, 100, 3) }),
             screen = Screen.EDIT_COURSE
         )
     }
@@ -312,8 +343,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteCourse(id: String) {
         if (id == "ljubljana-default") return
         val course = _state.value.courses.find { it.id == id } ?: return
-        val trashed = TrashedItem(type = "course", label = course.name, courseData = course,
-            entityUpdatedAt = course.updatedAt)
+        val trashed = TrashedItem(id = TrashedItem.newId(), type = "course", label = course.name,
+            deletedAt = System.currentTimeMillis(), courseData = course, entityUpdatedAt = course.updatedAt)
         val courses = _state.value.courses.filter { it.id != id }
         val trash = _state.value.trash + trashed
         repo.saveCourses(courses)
@@ -338,7 +369,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun removeSavedPlayer(name: String) {
-        val trashed = TrashedItem(type = "player", label = name, playerName = name)
+        val trashed = TrashedItem(id = TrashedItem.newId(), type = "player", label = name,
+            deletedAt = System.currentTimeMillis(), playerName = name)
         val updated = _state.value.savedPlayers - name
         val trash = _state.value.trash + trashed
         repo.savePlayers(updated)
@@ -355,7 +387,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         // Model a rename as delete-old-name + add-new-name so it converges across devices:
         // a tombstone for the old roster entry (else set-union would resurrect it) plus an
         // added-at stamp for the new name. Historical game lines keep the old name untouched.
-        val trash = _state.value.trash + TrashedItem(type = "player", label = old, playerName = old, deletedAt = now)
+        val trash = _state.value.trash + TrashedItem(id = TrashedItem.newId(), type = "player", label = old,
+            playerName = old, deletedAt = now)
         repo.savePlayers(updated)
         repo.saveTrash(trash)
         repo.savePlayerAddedAt(repo.loadPlayerAddedAt() + (trimmed to now))
@@ -578,11 +611,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 editSeq = 0L,
                 originDeviceId = repo.deviceId()
             )
-            val updated = listOf(record) + s.gameHistory
-            repo.saveHistory(updated)
+            val updated = commitHistory(listOf(record) + s.gameHistory)
             repo.clearActiveGame() // round is safely persisted as a GameRecord now
             autoBackup() // rolling safety net after each completed game
-            _state.value = s.copy(scores = newScores, gameHistory = updated, screen = Screen.SUMMARY)
+            _state.value = s.copy(scores = newScores, gameHistory = updated, finishedGameId = record.id,
+                screen = Screen.SUMMARY)
             maybeSync() // share the finished round with the group (best-effort)
             return
         }
@@ -608,11 +641,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             challengerMode = null, jokerHoles = emptyList(),
             playingHoles = emptyList(), halfRound = null,
             selectedPlayer = null, statsCourseId = null, h2hOpponent = null,
-            resumable = null, predictions = emptyMap()
+            resumable = null, predictions = emptyMap(), finishedGameId = null
         )
     }
 
     // ── History ──────────────────────────────────────────────────────────
+
+    /**
+     * The single way history is written: sorted newest-first (by id) before saving, so form,
+     * trends and "latest round" logic never see an old round at the top after a restore.
+     * Returns the list as saved, for the caller to put in state.
+     */
+    private fun commitHistory(history: List<GameRecord>): List<GameRecord> {
+        val sorted = history.sortedByDescending { it.id }
+        repo.saveHistory(sorted)
+        return sorted
+    }
 
     fun selectGame(game: GameRecord) {
         _state.value = _state.value.copy(selectedGame = game, screen = Screen.GAME_DETAIL)
@@ -655,10 +699,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             editSeq = game.editSeq + 1
         )
         history[gi] = newGame
-        repo.saveHistory(history)
+        val saved = commitHistory(history)
         autoBackup()
         _state.value = _state.value.copy(
-            gameHistory = history,
+            gameHistory = saved,
             selectedGame = if (_state.value.selectedGame?.id == gameId) newGame else _state.value.selectedGame
         )
         maybeSync()
@@ -670,6 +714,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val trash = if (game != null) {
             val winner = game.players.minByOrNull { it.total }
             val trashed = TrashedItem(
+                id = TrashedItem.newId(),
+                deletedAt = System.currentTimeMillis(),
                 type = "game",
                 label = "${game.date} — ${game.courseName} — ${winner?.name ?: ""}",
                 gameRecord = game,
@@ -677,10 +723,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             )
             _state.value.trash + trashed
         } else _state.value.trash
-        repo.saveHistory(updated)
+        val saved = commitHistory(updated)
         repo.saveTrash(trash)
         _state.value = _state.value.copy(
-            gameHistory = updated, trash = trash,
+            gameHistory = saved, trash = trash,
             selectedGame = if (_state.value.selectedGame?.id == id) null else _state.value.selectedGame
         )
         maybeSync() // propagate the deletion to the group
@@ -688,9 +734,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearHistory() {
         // Trash all games
+        val now = System.currentTimeMillis()
         val trashedGames = _state.value.gameHistory.map { game ->
             val winner = game.players.minByOrNull { it.total }
             TrashedItem(
+                id = TrashedItem.newId(),
+                deletedAt = now,
                 type = "game",
                 label = "${game.date} — ${game.courseName} — ${winner?.name ?: ""}",
                 gameRecord = game,
@@ -725,8 +774,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             "game" -> {
                 val game = (item.gameRecord ?: return).copy(scorecardUpdatedAt = now)
-                val history = listOf(game) + _state.value.gameHistory
-                repo.saveHistory(history)
+                val history = commitHistory(listOf(game) + _state.value.gameHistory)
                 repo.saveTrash(remainingTrash)
                 _state.value = _state.value.copy(gameHistory = history, trash = remainingTrash)
             }
@@ -782,29 +830,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    fun getPlayerStats(): List<PlayerStats> {
-        val normalGames = _state.value.gameHistory.filter { it.challengerMode == null }
-        val map = mutableMapOf<String, MutableList<PlayerGameResult>>()
-        normalGames.forEach { g ->
-            g.players.forEach { p -> map.getOrPut(p.name) { mutableListOf() }.add(p) }
-        }
-        return map.map { (name, results) ->
-            // results are newest-first (matching gameHistory order)
-            // Form: compare latest game DGR to average of all previous games
-            val latestForm = if (results.size >= 2) {
-                val latestDgr = results.first().rating.overall
-                val prevAvg = results.drop(1).map { it.rating.overall }.average().toFloat()
-                latestDgr - prevAvg
-            } else null
-            PlayerStats(name, results.size,
-                results.map { it.total }.average().toFloat(),
-                results.map { it.relPar }.average().toFloat(),
-                results.minOf { it.total }, results.minOf { it.relPar },
-                avgRating = results.map { it.rating.overall }.average().toFloat(),
-                bestRating = results.maxOf { it.rating.overall },
-                latestForm = latestForm)
-        }.sortedBy { it.avgRelPar }
-    }
+    /** Per-player aggregates over counted rounds (see [playerStats] and [isCounted]). */
+    fun getPlayerStats(): List<PlayerStats> = playerStats(_state.value.gameHistory)
 
     /**
      * Course handicap for a player: take their last ≤20 full normal rounds on the
@@ -814,7 +841,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun getHandicap(player: String, courseId: String): HandicapInfo? {
         val full = _state.value.courses.find { it.id == courseId }?.totalHoles ?: 18
         val rels = _state.value.gameHistory
-            .filter { it.challengerMode == null && it.halfRound == null && it.courseId == courseId }
+            .filter { it.isCounted && it.courseId == courseId }
             .sortedByDescending { it.id }
             .mapNotNull { g -> g.players.find { it.name == player }?.takeIf { it.scores.size == full }?.relPar }
             .take(20)
@@ -841,8 +868,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Form for a player in the current game: current DGR vs their historical avg DGR */
     fun getPlayerForm(player: String): Float? {
-        val normalGames = _state.value.gameHistory.filter { it.challengerMode == null }
-        val prevResults = normalGames.flatMap { g -> g.players.filter { it.name == player } }
+        val prevResults = _state.value.gameHistory
+            .filter { it.isCounted && it.id != _state.value.finishedGameId }
+            .flatMap { g -> g.players.filter { it.name == player } }
         if (prevResults.isEmpty()) return null
         val currentRating = getRating(player).overall
         val historicalAvg = prevResults.map { it.rating.overall }.average().toFloat()
@@ -870,7 +898,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** A player's win/loss record vs every opponent they've shared full normal rounds with. */
     fun getRivalries(player: String): List<RivalrySummary> {
         val games = _state.value.gameHistory.filter {
-            it.challengerMode == null && it.halfRound == null && it.players.any { p -> p.name == player }
+            it.isCounted && it.players.any { p -> p.name == player }
         }
         val map = linkedMapOf<String, IntArray>() // [wins, losses, ties, meetings]
         games.forEach { g ->
@@ -894,7 +922,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** Full head-to-head from a's perspective vs b (gross totals in shared rounds). */
     fun getHeadToHead(a: String, b: String): HeadToHead {
         val games = _state.value.gameHistory
-            .filter { it.challengerMode == null && it.halfRound == null &&
+            .filter { it.isCounted &&
                 it.players.any { p -> p.name == a } && it.players.any { p -> p.name == b } }
             .sortedByDescending { it.id }
         var w = 0; var l = 0; var t = 0
@@ -929,7 +957,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }.timeInMillis
         }
         val games = _state.value.gameHistory.filter {
-            it.challengerMode == null && it.halfRound == null && it.id >= minId
+            it.isCounted && it.id >= minId
         }
         class Acc { var rounds = 0; var wins = 0; var pts = 0; val dgrs = mutableListOf<Float>(); var best = Int.MAX_VALUE }
         val map = linkedMapOf<String, Acc>()
@@ -981,15 +1009,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Full detail for one player, built from their NORMAL games only (challenger excluded). */
     fun getPlayerDetail(name: String): PlayerDetail {
-        val normalGames = _state.value.gameHistory.filter { it.challengerMode == null }
-        // newest-first, one entry per game the player appears in
-        val entries = normalGames.mapNotNull { g ->
-            g.players.find { it.name == name }?.let { PlayerRoundEntry(g, it) }
-        }
+        // Every normal round (incl. front/back nines) is LISTED on the profile, newest first...
+        val listed = _state.value.gameHistory.filter { it.challengerMode == null }
+            .sortedByDescending { it.id }
+            .mapNotNull { g -> g.players.find { it.name == name }?.let { PlayerRoundEntry(g, it) } }
+        // ...but only counted (full) rounds feed the numbers.
+        val entries = listed.filter { it.game.isCounted }
         if (entries.isEmpty()) {
             return PlayerDetail(
                 stats = PlayerStats(name, 0, 0f, 0f, 0, 0, 0f, 0f, null),
-                rounds = emptyList(), ratingTrend = emptyList(),
+                rounds = listed, ratingTrend = emptyList(),
                 distribution = ScoreDistribution(), worstRelPar = 0,
                 holePerf = emptyList(), holeCourseName = null
             )
@@ -1042,7 +1071,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 holeCourseName = course.name
             }
         }
-        return PlayerDetail(statsAgg, entries, trend, dist, worstRel, holePerf, holeCourseName, bestCourseId)
+        return PlayerDetail(statsAgg, listed, trend, dist, worstRel, holePerf, holeCourseName, bestCourseId)
     }
 
     /** Aggregate per-hole stats for a course, from full NORMAL rounds played on it. */
@@ -1050,7 +1079,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val course = _state.value.courses.find { it.id == courseId } ?: return null
         val n = course.totalHoles
         val games = _state.value.gameHistory.filter {
-            it.challengerMode == null && it.halfRound == null && it.courseId == courseId
+            it.isCounted && it.courseId == courseId
         }
         // Per-hole-index: collect raw scores and each score's deviation from the par
         // that was actually in effect when it was played (snapshot-aware).
@@ -1093,7 +1122,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val course = _state.value.courses.find { it.id == courseId } ?: return emptyList()
         val full = course.totalHoles
         val games = _state.value.gameHistory.filter {
-            it.challengerMode == null && it.halfRound == null && it.courseId == courseId
+            it.isCounted && it.courseId == courseId
         }
         fun fmtRel(r: Int) = if (r == 0) "E" else if (r > 0) "+$r" else "$r"
         fun longestPar(diffs: List<Int>): Int {
@@ -1148,7 +1177,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (stats.holes.size != full) return emptyList()
         val byHole = List(full) { mutableListOf<Int>() }
         _state.value.gameHistory
-            .filter { it.challengerMode == null && it.halfRound == null && it.courseId == courseId }
+            .filter { it.isCounted && it.courseId == courseId }
             .forEach { g ->
                 val res = g.players.find { it.name == player } ?: return@forEach
                 if (res.scores.size != full) return@forEach
@@ -1170,7 +1199,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val full = course.totalHoles
         val byHole = List(full) { mutableListOf<Int>() }
         _state.value.gameHistory
-            .filter { it.challengerMode == null && it.halfRound == null && it.courseId == courseId }
+            .filter { it.isCounted && it.courseId == courseId }
             .forEach { g ->
                 val res = g.players.find { it.name == player } ?: return@forEach
                 if (res.scores.size != full) return@forEach
@@ -1182,7 +1211,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** Volatility / front-9 vs back-9 profile across all of a player's counted rounds. */
     fun getConsistencyProfile(player: String): ConsistencyProfile? {
         val entries = _state.value.gameHistory
-            .filter { it.challengerMode == null && it.halfRound == null && it.players.any { p -> p.name == player } }
+            .filter { it.isCounted && it.players.any { p -> p.name == player } }
             .mapNotNull { g -> g.players.find { it.name == player }?.let { g to it } }
         if (entries.isEmpty()) return null
         val rels = entries.map { it.second.relPar }
@@ -1312,7 +1341,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** Season "oracle" accuracy from podium predictions across all rounds. */
     fun getOracleStandings(): List<OracleStanding> {
         val map = linkedMapOf<String, IntArray>() // [calls, correct]
-        _state.value.gameHistory.forEach { g ->
+        _state.value.gameHistory.filter { it.isCounted }.forEach { g ->
             val preds = g.social?.predictions ?: return@forEach
             if (preds.isEmpty()) return@forEach
             val ranked = g.players.sortedBy { it.total }
@@ -1346,18 +1375,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val social = g.social ?: GameSocialData()
         val newGame = g.copy(social = social.copy(mvpVotes = social.mvpVotes + votedFor))
         history[gi] = newGame
-        repo.saveHistory(history)
+        val saved = commitHistory(history)
         _state.value = _state.value.copy(
-            gameHistory = history,
+            gameHistory = saved,
             selectedGame = if (_state.value.selectedGame?.id == gameId) newGame else _state.value.selectedGame
         )
+        autoBackup()
+        maybeSync()
     }
 
     fun openWrapped() { _state.value = _state.value.copy(screen = Screen.SEASON_WRAPPED) }
 
     /** Swipeable season "Wrapped" recap built from full normal rounds (all-time). */
     fun getSeasonWrapped(): List<WrapSlide> {
-        val games = _state.value.gameHistory.filter { it.challengerMode == null && it.halfRound == null }
+        val games = _state.value.gameHistory.filter { it.isCounted }
         if (games.isEmpty()) return emptyList()
         fun fmtRel(r: Int) = if (r == 0) "E" else if (r > 0) "+$r" else "$r"
         val slides = mutableListOf<WrapSlide>()
@@ -1370,7 +1401,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             slides.add(WrapSlide("🏃", S.wrapMostActive, it.key, S.wrapRoundsSub(it.value)))
         }
         val allCards = games.flatMap { g -> g.players.map { g to it } }
-        allCards.minByOrNull { it.second.total }?.let { (g, p) ->
+        // Totals only compare on one course: the lowest round comes from the most-played one.
+        val mainCourse = games.groupingBy { it.courseId }.eachCount().maxByOrNull { it.value }?.key
+        allCards.filter { it.first.courseId == mainCourse }.minByOrNull { it.second.total }?.let { (g, p) ->
             slides.add(WrapSlide("🏆", S.recLowestRound, "${p.total} (${fmtRel(p.relPar)})", "${p.name} · ${g.date}"))
         }
         allCards.maxByOrNull { it.second.rating.overall }?.let { (g, p) ->
@@ -1389,7 +1422,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** The lowest full-normal total ever shot on a course (the "ghost" to chase). */
     fun getCourseBestTotal(courseId: String): Int? =
         _state.value.gameHistory
-            .filter { it.challengerMode == null && it.halfRound == null && it.courseId == courseId }
+            .filter { it.isCounted && it.courseId == courseId }
             .flatMap { it.players }
             .minOfOrNull { it.total }
 
@@ -1409,10 +1442,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** Lifetime achievements for a player on a course (full normal rounds only).
      *  [excludeGameId] omits one round (used to diff "before vs after" this round). */
     fun getAchievements(player: String, courseId: String, excludeGameId: Long? = null): List<EarnedAchievement> {
+        // The catalog's thresholds (absolute totals, signature hole numbers) were calibrated on
+        // the default course; on any other course they would unlock nonsense.
+        if (courseId != Achievements.courseId) return emptyList()
         val course = _state.value.courses.find { it.id == courseId }
         val full = course?.totalHoles ?: 18
         val games = _state.value.gameHistory.filter {
-            it.challengerMode == null && it.halfRound == null && it.courseId == courseId && it.id != excludeGameId
+            it.isCounted && it.courseId == courseId && it.id != excludeGameId
         }
         val views = games.mapNotNull { g ->
             val res = g.players.find { it.name == player } ?: return@mapNotNull null
@@ -1436,7 +1472,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val s = _state.value
         val course = s.activeCourse ?: return emptyMap()
         if (s.challengerMode != null || s.halfRound != null) return emptyMap()
-        val latest = s.gameHistory.firstOrNull() ?: return emptyMap()
+        val latest = finishedGame() ?: return emptyMap()
         if (latest.courseId != course.id) return emptyMap()
         val result = linkedMapOf<String, List<AchievementDef>>()
         latest.players.forEach { p ->
@@ -1455,7 +1491,30 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (sc.size != ph.size) return@mapNotNull null
             MatchPlayerView(p, sc.sum(), sc.sum() - ph.sumOf { it.par }, getRating(p).overall, sc, ph)
         }
-        return MatchAwards.assign(views)
+        val s = _state.value
+        val full = s.halfRound == null && ph.size == (s.activeCourse?.totalHoles ?: ph.size)
+        val home = full && s.challengerMode == null && s.activeCourse?.id == DEFAULT_COURSE.id && ph.size == 18
+        return MatchAwards.assign(views, MatchRound(full = full, homeCourse = home))
+    }
+
+    /** The round submitHole just saved (for the Summary screen), or null. */
+    fun finishedGame(): GameRecord? {
+        val id = _state.value.finishedGameId ?: return null
+        return _state.value.gameHistory.find { it.id == id }
+    }
+
+    /**
+     * Players who beat their previous best total on this course in the round just finished.
+     * A first-ever round isn't a "personal best" — there must be a previous counted round.
+     */
+    fun getRoundPersonalBests(): List<String> {
+        val game = finishedGame() ?: return emptyList()
+        if (!game.isCounted) return emptyList()
+        val history = _state.value.gameHistory
+        return game.players.filter { p ->
+            val before = personalBest(history, p.name, game.courseId, excludeGameId = game.id)
+            before != null && p.total < before
+        }.map { it.name }
     }
 
     /** Match awards for a stored game (history detail). */
@@ -1465,7 +1524,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (p.scores.size != holes.size) null
             else MatchPlayerView(p.name, p.total, p.relPar, p.rating.overall, p.scores, holes)
         }
-        return MatchAwards.assign(views)
+        val full = game.halfRound == null && game.players.all { it.scores.size == holes.size }
+        val home = full && game.challengerMode == null && game.courseId == DEFAULT_COURSE.id && holes.size == 18
+        return MatchAwards.assign(views, MatchRound(full = full, homeCourse = home))
     }
 
     // ── Backup & Restore ─────────────────────────────────────────────────
@@ -1474,6 +1535,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val ctx = getApplication<Application>()
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
     } catch (e: Exception) { "" }
+
+    /** "1.2 (3)" — version name and code, for the Settings header. */
+    fun appVersionLabel(): String = try {
+        val ctx = getApplication<Application>()
+        val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+        "${info.versionName ?: "?"} (${androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)})"
+    } catch (e: Exception) { "?" }
 
     /** Build the JSON blob to write to an export file. */
     fun buildBackupJson(): String = repo.exportJson(appVersionName())
@@ -1501,7 +1569,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             seasonGoals = repo.loadGoals(),
             remindersEnabled = repo.loadRemindersEnabled(),
             handicapEnabled = repo.loadHandicapEnabled(),
-            strobeMode = repo.loadStrobe(),
+            strobeMode = repo.loadStrobe() && repo.loadStrobeWarned(),
             selectedGame = null,
             editingCourse = null,
             selectedPlayer = null,
@@ -1569,6 +1637,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun syncNow(onResult: (SyncResult) -> Unit = {}) {
         val url = repo.loadSyncUrl(); val group = repo.loadSyncGroup(); val token = repo.loadSyncToken()
         if (url.isBlank() || group.isBlank() || token.isBlank()) { onResult(SyncResult.NOT_CONFIGURED); return }
+        // Some stored data couldn't be read: its empty stand-in must not be merged into the
+        // group. Sync stays off until the user has seen the notice (acknowledgeDataProblem).
+        if (repo.hasLoadErrors()) { onResult(SyncResult.FAILED); return }
         if (_state.value.syncing) {
             // Remember the trigger instead of dropping it: finishing a round while a sync is
             // already in flight used to mean that round was never pushed at all.
@@ -1578,8 +1649,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         _state.value = _state.value.copy(syncing = true)
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { runSync(url, group, token) }
-            if (result == SyncResult.SUCCESS) refreshSharedDataFromRepo()
+            val step = withContext(Dispatchers.IO) {
+                try {
+                    runSync(url, group, token)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Runs on every launch: an unexpected blob must never crash-loop the app.
+                    SyncStep.Done(SyncResult.FAILED)
+                }
+            }
+            val result = when (step) {
+                is SyncStep.Done -> step.result
+                is SyncStep.Apply -> try {
+                    applyAccepted(step)
+                    SyncResult.SUCCESS
+                } catch (e: Exception) {
+                    SyncResult.FAILED
+                }
+            }
             _state.value = _state.value.copy(
                 syncing = false,
                 syncConfigured = repo.isSyncConfigured(),
@@ -1593,47 +1681,62 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** Set when a sync trigger arrives mid-sync; re-fired once the running one finishes. */
     private var pendingSync = false
 
-    /** GET → merge → POST, retrying through the server's compare-and-set on a 409. */
-    private fun runSync(url: String, group: String, token: String): SyncResult {
+    /** What the network half of a sync hands back to the main thread. */
+    private sealed class SyncStep {
+        data class Done(val result: SyncResult) : SyncStep()
+        /** The group now holds [accepted] at [version]; fold it into the local store. */
+        data class Apply(val accepted: BackupData, val version: Long) : SyncStep()
+    }
+
+    private fun parseBlob(json: String): BackupData? =
+        try { gson.fromJson(json, BackupData::class.java)?.normalized() } catch (e: Exception) { null }
+
+    /**
+     * GET → merge → POST on the IO thread, retrying through the server's compare-and-set on a
+     * 409. Never writes to the local store: that happens in [applyAccepted] on the main thread.
+     */
+    private fun runSync(url: String, group: String, token: String): SyncStep {
         val appVersion = appVersionName()
-        var pulled = SyncClient.pull(url, group, token) ?: return SyncResult.FAILED
+        var pulled = SyncClient.pull(url, group, token) ?: return SyncStep.Done(SyncResult.FAILED)
         repeat(4) {
-            val localBackup = gson.fromJson(repo.exportJson(appVersion), BackupData::class.java)
-                ?: return SyncResult.FAILED
-            val canonical = pulled.blobJson?.let {
-                try { gson.fromJson(it, BackupData::class.java) } catch (e: Exception) { null }
-            }
+            val localBackup = parseBlob(repo.exportJson(appVersion)) ?: return SyncStep.Done(SyncResult.FAILED)
+            val blobJson = pulled.blobJson
+            val canonical = blobJson?.let { parseBlob(it) }
+            // The group has a file we can't read. Pushing now would replace everyone's data
+            // with just this phone's — stop and leave the server copy alone.
+            if (blobJson != null && canonical == null) return SyncStep.Done(SyncResult.FAILED)
             // Someone in the group is on a newer build. Our Gson would drop every field it
             // doesn't know about and push the amputated blob back under the higher schema
             // marker, destroying their data. Stop instead — nothing local is lost.
-            if (canonical != null && canonical.schema > BackupData.BACKUP_SCHEMA) return SyncResult.OUTDATED
-            val merged = if (canonical == null) localBackup
-                else Merge.merge(localBackup, canonical, System.currentTimeMillis())
+            if (canonical != null && canonical.schema > BackupData.BACKUP_SCHEMA) return SyncStep.Done(SyncResult.OUTDATED)
+            // Only shared data goes up: this phone's theme, player, goals… stay on this phone.
+            val merged = (if (canonical == null) localBackup
+                else Merge.merge(localBackup, canonical, System.currentTimeMillis())).sharedOnly()
+            // Nothing new to share: skip the write, so the server's short undo history isn't
+            // spent on no-op versions every time someone opens the app.
+            if (canonical != null && merged.sameSharedData(canonical)) return SyncStep.Apply(canonical, pulled.version)
             val mergedJson = gson.toJson(merged)
-            val pushed = SyncClient.push(url, group, token, pulled.version, mergedJson) ?: return SyncResult.FAILED
-            if (pushed.ok) {
-                // Re-read the store before writing back. `localBackup` was snapshotted before
-                // the POST, and scoring/editing/deleting run on the main thread meanwhile — so
-                // blindly persisting the old snapshot's merge would erase a round finished
-                // during the round-trip. Merge is idempotent and commutative, so folding the
-                // accepted blob into whatever the store holds NOW converges to the same value
-                // and keeps the in-window write (which goes up on the next sync).
-                val accepted = try {
-                    gson.fromJson(pushed.blobJson ?: mergedJson, BackupData::class.java)
-                } catch (e: Exception) { null }
-                val fresh = gson.fromJson(repo.exportJson(appVersion), BackupData::class.java)
-                repo.applyMergedBlob(
-                    if (accepted != null && fresh != null)
-                        gson.toJson(Merge.merge(fresh, accepted, System.currentTimeMillis()))
-                    else pushed.blobJson ?: mergedJson
-                )
-                repo.saveLastSynced(pushed.version, System.currentTimeMillis())
-                return SyncResult.SUCCESS
-            }
+            val pushed = SyncClient.push(url, group, token, pulled.version, mergedJson)
+                ?: return SyncStep.Done(SyncResult.FAILED)
+            if (pushed.ok) return SyncStep.Apply(pushed.blobJson?.let { parseBlob(it) } ?: merged, pushed.version)
             // Stale base version: adopt the server's current state and retry the merge.
             pulled = SyncClient.Pulled(pushed.version, pushed.blobJson)
         }
-        return SyncResult.FAILED
+        return SyncStep.Done(SyncResult.FAILED)
+    }
+
+    /**
+     * Fold the group's accepted state into the store and the UI. Runs on the main thread — the
+     * thread every other writer (scoring, edits, deletes) uses — with no suspension point, so a
+     * round finished while the request was in flight can't be overwritten: it's re-read here
+     * and merged, and goes up on the next sync. Merge is idempotent and commutative.
+     */
+    private fun applyAccepted(step: SyncStep.Apply) {
+        val fresh = parseBlob(repo.exportJson(appVersionName())) ?: return
+        val merged = Merge.merge(fresh, step.accepted, System.currentTimeMillis())
+        if (!repo.applyMergedBlob(gson.toJson(merged))) return
+        repo.saveLastSynced(step.version, System.currentTimeMillis())
+        refreshSharedDataFromRepo()
     }
 
     /** Best-effort background sync when configured and online (used by opportunistic triggers). */
@@ -1643,11 +1746,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Re-read the shared data into UI state after a sync (leaves lang/settings/active game alone). */
     private fun refreshSharedDataFromRepo() {
+        val history = repo.loadHistory()
+        val selected = _state.value.selectedGame?.let { sel -> history.find { it.id == sel.id } ?: sel }
         _state.value = _state.value.copy(
             courses = repo.loadCourses(),
             savedPlayers = repo.loadPlayers(),
-            gameHistory = repo.loadHistory(),
-            trash = repo.loadTrash()
+            gameHistory = history,
+            trash = repo.loadTrash(),
+            selectedGame = selected
         )
     }
 

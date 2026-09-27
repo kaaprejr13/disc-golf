@@ -36,6 +36,9 @@ You can also fix data by hand: stop nothing, edit `<groupId>.json` (bump `versio
 | `PORT` | `8090` | Listen port inside the container. |
 | `MAX_BODY_BYTES` | `5000000` | Reject larger uploads. |
 | `HISTORY_KEEP` | `10` | Pre-write snapshots to retain per group. |
+| `MIN_APP_VERSION` | unset | Reject pushes from older app builds (e.g. `1.2`) with HTTP 426. See `RELEASE.md`. |
+
+Each request logs one line (method, group, status, app version, data version; never the token). An unchanged push does not bump the version. An unreadable group file now returns 503 instead of being treated as empty; restore from `<groupId>.history/`. Tests: `python -m unittest test_sync`.
 
 ## Deploy on TrueNAS SCALE (Custom App)
 

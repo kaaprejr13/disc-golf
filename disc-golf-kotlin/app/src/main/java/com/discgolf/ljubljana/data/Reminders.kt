@@ -64,7 +64,7 @@ object Reminders {
 
     /** Schedule (or cancel) the daily check based on the stored preference. */
     fun scheduleIfEnabled(ctx: Context) {
-        if (GameRepository(ctx).loadRemindersEnabled()) schedule(ctx) else cancel(ctx)
+        if (GameRepository.get(ctx).loadRemindersEnabled()) schedule(ctx) else cancel(ctx)
     }
 
     fun applyEnabled(ctx: Context, enabled: Boolean) {
@@ -96,7 +96,7 @@ object Reminders {
 
     // ── Notification posting (called from the worker) ───────────────────────
     fun maybeNotify(ctx: Context) {
-        val repo = GameRepository(ctx)
+        val repo = GameRepository.get(ctx)
         if (!repo.loadRemindersEnabled()) return
         S.lang = repo.loadLang() // background process may not have gone through the ViewModel
         val now = System.currentTimeMillis()

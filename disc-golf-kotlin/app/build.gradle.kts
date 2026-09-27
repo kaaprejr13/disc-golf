@@ -15,8 +15,8 @@ android {
         // Stays at 34 for v1.2 so behaviour matches v1.1 exactly; the 36 bump is its own step.
         targetSdk = 34
         // Bump versionCode on EVERY release you hand out so friends can update in place.
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     // Optional release signing. Drop a `keystore.properties` (see RELEASE.md) next to the

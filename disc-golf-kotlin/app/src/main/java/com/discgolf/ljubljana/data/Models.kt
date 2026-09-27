@@ -1,24 +1,43 @@
 package com.discgolf.ljubljana.data
 
+import androidx.annotation.Keep
 import java.util.UUID
 
+// ── Persisted classes ──────────────────────────────────────────────────────
+// Everything below that is stored (SharedPreferences, backups, the sync blob) follows two
+// rules so Gson round-trips it safely:
+//  1. EVERY constructor parameter has a default, so Kotlin emits a no-arg constructor and
+//     Gson keeps the defaults for keys an older build never wrote (without one, Gson builds
+//     the object through Unsafe and leaves those fields null inside non-null types).
+//  2. Those defaults are CONSTANTS — never UUID.randomUUID()/currentTimeMillis(). A default
+//     is applied on every parse of a record missing the key, so a random one would change
+//     between parses and break the merge's idempotence. Fresh ids/timestamps are passed
+//     explicitly at the call sites that create new entities.
+// @Keep stops R8 renaming the fields, which would silently change the JSON keys.
+
+@Keep
 data class HoleData(
-    val number: Int,
-    val par: Int,
-    val distance: Int,
-    val difficulty: Int // 1-5
+    val number: Int = 0,
+    val par: Int = 3,
+    val distance: Int = 0,
+    val difficulty: Int = 3 // 1-5
 )
 
+@Keep
 data class CourseData(
-    val id: String = UUID.randomUUID().toString(),
-    val name: String,
-    val holes: List<HoleData>,
+    val id: String = "",
+    val name: String = "",
+    val holes: List<HoleData> = emptyList(),
     // Content version for multi-device merge: bumped whenever a user edits/saves the
     // course. Absent on legacy records (Gson => 0), which sort as "oldest". See [Merge].
     val updatedAt: Long = 0L
 ) {
     val totalPar get() = holes.sumOf { it.par }
     val totalHoles get() = holes.size
+
+    companion object {
+        fun newId(): String = UUID.randomUUID().toString()
+    }
 }
 
 val DEFAULT_COURSE = CourseData(
@@ -34,6 +53,7 @@ val DEFAULT_COURSE = CourseData(
     )
 )
 
+@Keep
 data class PlayerRating(
     val overall: Float = 0f,
     val efficiency: Float = 0f,
@@ -41,20 +61,22 @@ data class PlayerRating(
     val consistency: Float = 0f
 )
 
+@Keep
 data class PlayerGameResult(
-    val name: String,
-    val scores: List<Int>,
-    val total: Int,
-    val relPar: Int,
+    val name: String = "",
+    val scores: List<Int> = emptyList(),
+    val total: Int = 0,
+    val relPar: Int = 0,
     val rating: PlayerRating = PlayerRating()
 )
 
+@Keep
 data class GameRecord(
-    val id: Long,
-    val date: String,
-    val courseId: String,
-    val courseName: String,
-    val players: List<PlayerGameResult>,
+    val id: Long = 0L,
+    val date: String = "",
+    val courseId: String = "",
+    val courseName: String = "",
+    val players: List<PlayerGameResult> = emptyList(),
     val challengerMode: String? = null, // null = normal game
     val halfRound: String? = null, // null=full, "first"=1-9, "second"=10-18, "reverse"=10-18 then 1-9
     // Snapshot of the holes exactly as played (pars/difficulties), so ratings and
@@ -81,9 +103,11 @@ data class GameRecord(
 
 // ── Social & rivalry (Wave 2) ──────────────────────────────────────────────
 /** One predictor's call for a round: who wins, who finishes last. */
-data class PodiumPick(val winner: String, val loser: String)
+@Keep
+data class PodiumPick(val winner: String = "", val loser: String = "")
 
 /** Per-round social data: predictions (predictor → pick) and MVP votes (one entry per vote). */
+@Keep
 data class GameSocialData(
     val predictions: Map<String, PodiumPick> = emptyMap(),
     val mvpVotes: List<String> = emptyList()
@@ -117,19 +141,20 @@ data class WrapSlide(
  * Cleared when the round finishes or a new game starts. Reconstructed into the
  * live [com.discgolf.ljubljana.viewmodel.GameState] on resume.
  */
+@Keep
 data class ActiveGame(
-    val activeCourse: CourseData,
-    val players: List<String>,
-    val throwOrder: List<String>,
-    val scores: Map<String, List<Int>>,
-    val holeScores: Map<String, Int>,
-    val currentHole: Int,
+    val activeCourse: CourseData = CourseData(),
+    val players: List<String> = emptyList(),
+    val throwOrder: List<String> = emptyList(),
+    val scores: Map<String, List<Int>> = emptyMap(),
+    val holeScores: Map<String, Int> = emptyMap(),
+    val currentHole: Int = 1,
     val challengerModeId: String? = null,
     val jokerHoles: List<Int> = emptyList(),
-    val playingHoles: List<HoleData>,
+    val playingHoles: List<HoleData> = emptyList(),
     val halfRound: String? = null,
     val predictions: Map<String, PodiumPick> = emptyMap(),
-    val savedAt: Long = System.currentTimeMillis()
+    val savedAt: Long = 0L
 ) {
     /** Holes completed so far (the working current hole isn't committed yet). */
     val holesCompleted: Int get() = scores.values.firstOrNull()?.size ?: 0
@@ -241,7 +266,8 @@ data class LeaderboardEntry(
 )
 
 /** A player's self-set target for the current calendar season. */
-data class SeasonGoal(val target: Int) // rounds to play this season
+@Keep
+data class SeasonGoal(val target: Int = 0) // rounds to play this season
 
 /** Progress toward a [SeasonGoal]. */
 data class GoalProgress(val current: Int, val target: Int) {
@@ -391,11 +417,12 @@ data class HoleTarget(
     val attack: Boolean     // strong birdie rate + low blow-up rate
 )
 
+@Keep
 data class TrashedItem(
-    val id: String = UUID.randomUUID().toString(),
-    val type: String, // "player", "game", "course"
-    val label: String, // display name
-    val deletedAt: Long = System.currentTimeMillis(),
+    val id: String = "",
+    val type: String = "", // "player", "game", "course"
+    val label: String = "", // display name
+    val deletedAt: Long = 0L,
     val playerName: String? = null,
     val gameRecord: GameRecord? = null,
     val courseData: CourseData? = null,
@@ -407,7 +434,12 @@ data class TrashedItem(
     // group's still-live copy flow straight back in on the next sync. Purged only hides the
     // row from the Trash UI; normal TTL garbage collection still reaps it eventually.
     val purged: Boolean = false
-)
+) {
+    companion object {
+        /** A fresh tombstone id (constructor defaults are deliberately constant). */
+        fun newId(): String = UUID.randomUUID().toString()
+    }
+}
 
 object RatingCalculator {
     // ── DGR scale calibration (HLTV-like) ─────────────────────────────────

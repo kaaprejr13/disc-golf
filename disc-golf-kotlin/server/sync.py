@@ -23,6 +23,12 @@ Environment:
   PORT            listen port                        (default 8090)
   MAX_BODY_BYTES  reject larger POST bodies          (default 5000000)
   HISTORY_KEEP    pre-write snapshots to retain      (default 10)
+  MIN_APP_VERSION reject POSTs from older app builds (default unset = accept all), e.g. "1.2".
+                  Old builds drop fields they don't know and would push the stripped data back,
+                  so raise this before any change to the data format. Rejected with 426.
+
+Every request logs one line to stderr (method, group, status, app version, data version) —
+never the token — so "sync failed" on a phone can be diagnosed from the container log.
 """
 
 import hmac
@@ -55,6 +61,28 @@ DATA_DIR = os.environ.get("DATA_DIR", "./data")
 PORT = int(os.environ.get("PORT", "8090"))
 MAX_BODY_BYTES = int(os.environ.get("MAX_BODY_BYTES", "5000000"))
 HISTORY_KEEP = int(os.environ.get("HISTORY_KEEP", "10"))
+MIN_APP_VERSION = os.environ.get("MIN_APP_VERSION", "").strip()
+
+
+def _version_tuple(v):
+    """'1.2' -> (1, 2); anything non-numeric sorts as oldest."""
+    parts = []
+    for piece in str(v or "").split("."):
+        digits = "".join(ch for ch in piece if ch.isdigit())
+        if not digits:
+            break
+        parts.append(int(digits))
+    return tuple(parts)
+
+
+def _app_too_old(blob):
+    if not MIN_APP_VERSION:
+        return False
+    return _version_tuple(blob.get("appVersion")) < _version_tuple(MIN_APP_VERSION)
+
+
+class _Unreadable(Exception):
+    """The group file exists but can't be parsed."""
 
 
 def _parse_tokens(raw):
@@ -101,10 +129,15 @@ def _read_group(gid):
         return {"version": 0, "blob": None}
     try:
         with open(path, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        # Unreadable/corrupt file: treat as empty rather than wedging the group.
-        return {"version": 0, "blob": None}
+            state = json.load(f)
+        if not isinstance(state, dict):
+            raise ValueError("not an object")
+        return state
+    except Exception as e:
+        # Never treat a damaged file as "empty": the next push would replace the whole
+        # group's data with one phone's. Refuse until someone restores a good snapshot
+        # from <group>.history/.
+        raise _Unreadable(str(e))
 
 
 def _valid_blob(blob):
@@ -156,6 +189,12 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "DiscGolfSync/1.0"
     protocol_version = "HTTP/1.1"
 
+    def _log(self, code, gid="-", app="-", version="-"):
+        line = "%s %s group=%s status=%s app=%s version=%s" % (
+            self.command, self.path, gid, code, app or "-", version)
+        sys.stderr.write(line + "\n")
+        sys.stderr.flush()
+
     def _send(self, code, obj=None, text=None):
         body = (text if text is not None else json.dumps(obj or {})).encode("utf-8")
         self.send_response(code)
@@ -169,10 +208,12 @@ class Handler(BaseHTTPRequestHandler):
         auth = self.headers.get("Authorization", "")
         token = auth[7:] if auth.startswith("Bearer ") else ""
         if not _safe_group(gid):
+            self._log(400, "(invalid)")
             self._send(400, {"error": "bad group"})
             return None
         expected = GROUP_TOKENS.get(gid)
         if expected is None or not _const_eq(token, expected):
+            self._log(401, gid)
             self._send(401, {"error": "unauthorized"})
             return None
         return gid
@@ -187,8 +228,14 @@ class Handler(BaseHTTPRequestHandler):
         gid = self._auth()
         if gid is None:
             return
-        with _group_lock(gid):
-            state = _read_group(gid)
+        try:
+            with _group_lock(gid):
+                state = _read_group(gid)
+        except _Unreadable:
+            self._log(503, gid)
+            self._send(503, {"error": "group file unreadable; restore a snapshot"})
+            return
+        self._log(200, gid, version=state.get("version", 0))
         self._send(200, {"version": state.get("version", 0), "blob": state.get("blob")})
 
     def do_POST(self):
@@ -214,7 +261,13 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, {"error": "bad body"})
             return
         if not _valid_blob(blob):
+            self._log(400, gid)
             self._send(400, {"error": "bad blob"})
+            return
+        app = blob.get("appVersion")
+        if _app_too_old(blob):
+            self._log(426, gid, app)
+            self._send(426, {"error": "app too old", "minAppVersion": MIN_APP_VERSION})
             return
 
         with _group_lock(gid):
@@ -223,14 +276,26 @@ class Handler(BaseHTTPRequestHandler):
             with open(lock_path, "w") as lf:
                 _flock_ex(lf)
                 try:
-                    state = _read_group(gid)
+                    try:
+                        state = _read_group(gid)
+                    except _Unreadable:
+                        self._log(503, gid, app)
+                        self._send(503, {"error": "group file unreadable; restore a snapshot"})
+                        return
                     cur = state.get("version", 0)
                     if base_version != cur:
                         # Someone else wrote first — client re-GETs, re-merges, retries.
+                        self._log(409, gid, app, cur)
                         self._send(409, {"ok": False, "version": cur, "blob": state.get("blob")})
+                        return
+                    if state.get("blob") == blob:
+                        # Nothing changed: don't bump the version or burn a snapshot slot.
+                        self._log(200, gid, app, cur)
+                        self._send(200, {"ok": True, "version": cur, "blob": blob})
                         return
                     new_state = {"version": cur + 1, "blob": blob}
                     _write_group(gid, new_state, cur)
+                    self._log(200, gid, app, new_state["version"])
                     self._send(200, {"ok": True, "version": new_state["version"], "blob": blob})
                 finally:
                     _flock_un(lf)

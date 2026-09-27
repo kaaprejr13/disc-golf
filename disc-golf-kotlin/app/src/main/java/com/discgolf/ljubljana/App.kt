@@ -13,7 +13,7 @@ import com.discgolf.ljubljana.data.S
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
-        S.lang = GameRepository(this).loadLang()
+        S.lang = GameRepository.get(this).loadLang()
         Reminders.createChannel(this)
         Reminders.scheduleIfEnabled(this)
     }

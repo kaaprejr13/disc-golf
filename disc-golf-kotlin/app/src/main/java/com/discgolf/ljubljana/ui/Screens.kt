@@ -10,6 +10,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import java.io.FileOutputStream
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
@@ -185,6 +186,10 @@ fun HomeScreen(vm: GameViewModel) {
     val onThisDay = remember(state.gameHistory) { vm.getOnThisDay() }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (state.dataProblem) {
+            val files = remember(state.dataProblem) { vm.quarantinedFiles() }
+            DataProblemCard(files) { vm.acknowledgeDataProblem() }
+        }
         // ── Crash-safe resume: offer to continue an interrupted round ──
         state.resumable?.let { rg ->
             ElevatedCard(
@@ -511,7 +516,14 @@ fun SettingsScreen(vm: GameViewModel) {
     }
 
     Column(Modifier.fillMaxWidth()) {
-        TopAppBar(title = { Text(S.settings) },
+        TopAppBar(title = {
+                Column {
+                    Text(S.settings)
+                    // Which build this phone runs — the first thing to ask when sync misbehaves.
+                    Text(S.appVersionLine(vm.appVersionLabel()), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
             navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.HOME) }) {
                 Icon(Icons.Filled.ArrowBack, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
@@ -613,10 +625,20 @@ fun SettingsScreen(vm: GameViewModel) {
                         }
                     },
                     trailingContent = {
+                        var showStrobeWarning by remember { mutableStateOf(false) }
                         Switch(
                             checked = state.strobeMode,
-                            onCheckedChange = { vm.toggleStrobe() }
+                            onCheckedChange = { on ->
+                                if (on && !vm.strobeWarned()) showStrobeWarning = true else vm.toggleStrobe()
+                            }
                         )
+                        if (showStrobeWarning) {
+                            DestructiveConfirmDialog(
+                                title = S.strobeWarningTitle, body = S.strobeWarningBody, confirmLabel = S.turnOn,
+                                onConfirm = { showStrobeWarning = false; vm.acceptStrobeWarning() },
+                                onDismiss = { showStrobeWarning = false }
+                            )
+                        }
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                 )
@@ -856,8 +878,13 @@ fun SettingsScreen(vm: GameViewModel) {
                         Spacer(Modifier.height(8.dp))
                         Button(
                             onClick = {
-                                if (vm.configureSync(codeInput.trim())) codeInput = ""
-                                else Toast.makeText(context, S.syncBadCode, Toast.LENGTH_SHORT).show()
+                                val accepted = vm.configureSync(codeInput.trim()) { r ->
+                                    // Keep the pasted code until the connection actually works, so a
+                                    // failed first try (Tailscale off) doesn't mean pasting it again.
+                                    if (r == SyncResult.SUCCESS) codeInput = ""
+                                    Toast.makeText(context, connectMessage(r), Toast.LENGTH_LONG).show()
+                                }
+                                if (!accepted) Toast.makeText(context, S.syncBadCode, Toast.LENGTH_SHORT).show()
                             },
                             enabled = codeInput.isNotBlank(), modifier = Modifier.fillMaxWidth()
                         ) {
@@ -881,8 +908,11 @@ fun SettingsScreen(vm: GameViewModel) {
                             Spacer(Modifier.height(8.dp))
                             Button(
                                 onClick = {
-                                    if (vm.configureSyncManual(manualUrl.trim(), manualGroup.trim(), manualToken.trim())) showManual = false
-                                    else Toast.makeText(context, S.syncBadCode, Toast.LENGTH_SHORT).show()
+                                    val accepted = vm.configureSyncManual(manualUrl.trim(), manualGroup.trim(), manualToken.trim()) { r ->
+                                        if (r == SyncResult.SUCCESS) showManual = false
+                                        Toast.makeText(context, connectMessage(r), Toast.LENGTH_LONG).show()
+                                    }
+                                    if (!accepted) Toast.makeText(context, S.syncBadCode, Toast.LENGTH_SHORT).show()
                                 },
                                 enabled = manualUrl.isNotBlank() && manualGroup.isNotBlank() && manualToken.isNotBlank(),
                                 modifier = Modifier.fillMaxWidth()
@@ -1532,13 +1562,27 @@ fun OrderScreen(vm: GameViewModel, isNext: Boolean) {
     val rankings = remember(state.scores) { vm.getRankings() }
     val parSoFar = if (isNext) vm.parUpTo(state.currentHole - 1) else 0
     val lang = state.lang
+    var confirmBack by remember { mutableStateOf(false) }
+    // Between holes, "back" means "fix the hole I just entered" — ask first, and never let the
+    // system back gesture skip ahead to the next hole.
+    BackHandler(enabled = isNext) { confirmBack = true }
+    if (confirmBack && isNext) {
+        val ph = state.playingHoles
+        val prev = ph.getOrNull(state.currentHole - 2)?.number ?: (state.currentHole - 1)
+        val next = ph.getOrNull(state.currentHole - 1)?.number ?: state.currentHole
+        DestructiveConfirmDialog(
+            title = S.backToHoleTitle(prev), body = S.backToHoleBody(prev, next), confirmLabel = S.goBack,
+            onConfirm = { confirmBack = false; vm.goBackToHole() },
+            onDismiss = { confirmBack = false }
+        )
+    }
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(if (isNext) "${S.hole} ${state.currentHole} — ${S.throwOrder}" else S.startingOrder) },
             navigationIcon = {
                 if (isNext) {
-                    IconButton(onClick = { vm.goBackToHole() }) { Icon(Icons.Filled.ArrowBack, S.back) }
+                    IconButton(onClick = { confirmBack = true }) { Icon(Icons.Filled.ArrowBack, S.back) }
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
@@ -1742,6 +1786,10 @@ fun PlayScreen(vm: GameViewModel) {
     val lang = state.lang
     var pickerPlayer by remember { mutableStateOf<String?>(null) }
     var confirmSubmit by remember { mutableStateOf(false) }
+    var confirmBack by remember { mutableStateOf(false) }
+    // Back used to undo the previous hole silently (and wipe this hole's entries). An edge
+    // swipe with the phone in hand is too easy — always ask first.
+    BackHandler(enabled = state.currentHole > 1) { confirmBack = true }
     val hasFreak = state.throwOrder.any { val v = state.holeScores[it] ?: hole.par; v == 1 || v >= hole.par + 5 }
 
     Column(Modifier.fillMaxSize()) {
@@ -1752,7 +1800,7 @@ fun PlayScreen(vm: GameViewModel) {
             },
             navigationIcon = {
                 IconButton(onClick = {
-                    if (state.currentHole > 1) vm.goBackToHole()
+                    if (state.currentHole > 1) confirmBack = true
                     else vm.navigateTo(Screen.ORDER)
                 }) { Icon(Icons.Filled.ArrowBack, S.back) }
             },
@@ -1885,6 +1933,14 @@ fun PlayScreen(vm: GameViewModel) {
             onDismiss = { pickerPlayer = null }
         )
     }
+    if (confirmBack) {
+        val prev = ph.getOrNull(state.currentHole - 2)?.number ?: (state.currentHole - 1)
+        DestructiveConfirmDialog(
+            title = S.backToHoleTitle(prev), body = S.backToHoleBody(prev, hole.number), confirmLabel = S.goBack,
+            onConfirm = { confirmBack = false; vm.goBackToHole() },
+            onDismiss = { confirmBack = false }
+        )
+    }
     // Sanity guard for an ace / blow-up
     if (confirmSubmit) {
         AlertDialog(
@@ -1941,11 +1997,8 @@ fun SummaryScreen(vm: GameViewModel) {
             if (rankings.isNotEmpty()) {
                 val winner = rankings[0]; val wt = vm.totalScore(winner); val wr = wt - playPar
                 val aced = state.scores.values.any { it.contains(1) }
-                val pb = remember(state.gameHistory) {
-                    state.challengerMode == null && state.halfRound == null &&
-                        vm.getPlayerStats().find { it.name == winner }?.bestScore == wt
-                }
-                CelebrationBanner(aced, pb)
+                val pbNames = remember(state.gameHistory, state.finishedGameId) { vm.getRoundPersonalBests() }
+                CelebrationBanner(aced, pbNames)
                 var showWinner by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) { showWinner = true }
                 AnimatedVisibility(visible = showWinner, enter = fadeIn() + scaleIn(initialScale = 0.7f)) {
@@ -2022,7 +2075,7 @@ fun SummaryScreen(vm: GameViewModel) {
             }
             // ── Social: predictions reveal + MVP vote (normal full rounds) ──
             if (state.challengerMode == null && state.halfRound == null && rankings.size >= 2) {
-                val latest = state.gameHistory.firstOrNull()
+                val latest = vm.finishedGame()
                 if (latest != null) {
                     val preds = latest.social?.predictions ?: emptyMap()
                     if (preds.isNotEmpty()) {
@@ -2040,7 +2093,7 @@ fun SummaryScreen(vm: GameViewModel) {
             // ── Shareable result card (captured to PNG) ──
             Spacer(Modifier.height(16.dp))
             val shareRows = rankings.map { Triple(it, vm.totalScore(it), vm.totalScore(it) - playPar) }
-            val shareDate = state.gameHistory.firstOrNull()?.date ?: ""
+            val shareDate = vm.finishedGame()?.date ?: ""
             Box(Modifier.drawWithCache {
                 val w = size.width.toInt(); val h = size.height.toInt()
                 onDrawWithContent {
@@ -2094,7 +2147,7 @@ fun ScorecardTable(playerScores: List<Pair<String, List<Int>>>, course: CourseDa
                 Row(Modifier.widthIn(min = minW).background(
                     if (h % 2 == 0) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f) else Color.Transparent
                 ).padding(vertical = 6.dp)) {
-                    Text("${h + 1}", Modifier.width(32.dp), textAlign = TextAlign.Center,
+                    Text("${course.holes[h].number}", Modifier.width(32.dp), textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("${course.holes[h].par}", Modifier.width(28.dp), textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
@@ -2392,7 +2445,6 @@ fun EditableScorecard(game: GameRecord, holes: List<HoleData>, vm: GameViewModel
 fun GameDetailScreen(vm: GameViewModel) {
     val state by vm.state.collectAsState()
     val game = state.selectedGame ?: return
-    val course = state.courses.find { it.id == game.courseId }
     val lang = state.lang
     var editMode by remember(game.id) { mutableStateOf(false) }
     // Holes exactly as played (snapshot- and half-round-aware), matching editRoundScore.
@@ -2448,7 +2500,10 @@ fun GameDetailScreen(vm: GameViewModel) {
             }
             Spacer(Modifier.height(12.dp))
             if (editMode && playedHoles != null) EditableScorecard(game, playedHoles, vm)
-            else if (course != null) ScorecardTable(sorted.map { it.name to it.scores }, course)
+            // Read-only view uses the holes exactly as played too (half/reverse rounds, later
+            // course edits) — not today's course definition.
+            else if (playedHoles != null)
+                ScorecardTable(sorted.map { it.name to it.scores }, CourseData(name = game.courseName, holes = playedHoles))
         }
     }
 }
@@ -2459,15 +2514,25 @@ fun GameDetailScreen(vm: GameViewModel) {
 @Composable
 fun TrashScreen(vm: GameViewModel) {
     val state by vm.state.collectAsState()
-    val sortedTrash = remember(state.trash) { state.trash.sortedByDescending { it.deletedAt } }
+    // Purged tombstones stay stored for the merge but must not be listed again.
+    val sortedTrash = remember(state.trash) { vm.visibleTrash().sortedByDescending { it.deletedAt } }
     val lang = state.lang
+    var confirmEmpty by remember { mutableStateOf(false) }
+    if (confirmEmpty) {
+        DestructiveConfirmDialog(
+            title = S.confirmEmptyTrashTitle, body = S.confirmEmptyTrashBody(sortedTrash.size),
+            confirmLabel = S.deleteForever,
+            onConfirm = { confirmEmpty = false; vm.emptyTrash() },
+            onDismiss = { confirmEmpty = false }
+        )
+    }
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.trash) },
             navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.SETTINGS) }) { Icon(Icons.Filled.ArrowBack, S.back) } },
             actions = {
-                if (state.trash.isNotEmpty()) {
-                    TextButton(onClick = { vm.emptyTrash() },
+                if (sortedTrash.isNotEmpty()) {
+                    TextButton(onClick = { confirmEmpty = true },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                         Text(S.trashEmpty, fontWeight = FontWeight.Bold)
                     }
@@ -2496,7 +2561,7 @@ fun TrashScreen(vm: GameViewModel) {
                 items(sortedTrash, key = { it.id }) { item -> TrashItemCard(item, vm) }
                 item {
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { vm.emptyTrash() }, modifier = Modifier.fillMaxWidth(),
+                    OutlinedButton(onClick = { confirmEmpty = true }, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                         Icon(Icons.Outlined.DeleteForever, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp)); Text(S.permanentlyDeleteAll)
@@ -2539,6 +2604,15 @@ fun TrashItemCard(item: TrashedItem, vm: GameViewModel) {
         }
     }
 
+    var confirmDelete by remember { mutableStateOf(false) }
+    if (confirmDelete) {
+        DestructiveConfirmDialog(
+            title = S.confirmDeleteForeverTitle, body = S.confirmDeleteForeverBody(item.label),
+            confirmLabel = S.deleteForever,
+            onConfirm = { confirmDelete = false; vm.permanentlyDelete(item.id) },
+            onDismiss = { confirmDelete = false }
+        )
+    }
     Card(modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceHigh)) {
         Column(Modifier.padding(16.dp)) {
@@ -2565,8 +2639,8 @@ fun TrashItemCard(item: TrashedItem, vm: GameViewModel) {
                     Icon(Icons.Outlined.RestoreFromTrash, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp)); Text(S.restore)
                 }
-                OutlinedButton(onClick = { vm.permanentlyDelete(item.id) }, modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                TextButton(onClick = { confirmDelete = true }, modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
                     Icon(Icons.Outlined.DeleteForever, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp)); Text(S.delete)
                 }
@@ -3863,8 +3937,8 @@ private class ConfettiPiece(
 
 /** Animated celebratory banner shown at round end for an ace or a personal best. */
 @Composable
-fun CelebrationBanner(ace: Boolean, pb: Boolean) {
-    if (!ace && !pb) return
+fun CelebrationBanner(ace: Boolean, pbNames: List<String>) {
+    if (!ace && pbNames.isEmpty()) return
     var show by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { show = true }
     val progress = remember { Animatable(0f) }
@@ -3888,7 +3962,8 @@ fun CelebrationBanner(ace: Boolean, pb: Boolean) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("🎉", fontSize = 22.sp); Spacer(Modifier.width(8.dp))
-                    Text(if (ace) S.aceBanner else S.pbBanner, style = MaterialTheme.typography.titleMedium,
+                    Text(if (ace) S.aceBanner else S.pbBannerFor(pbNames.joinToString(", ")),
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onTertiaryContainer)
                     Spacer(Modifier.width(8.dp)); Text("🎉", fontSize = 22.sp)
                 }
@@ -4192,4 +4267,13 @@ fun HeadToHeadScreen(vm: GameViewModel) {
             Spacer(Modifier.height(16.dp))
         }
     }
+}
+
+/** The message for the outcome of a first connection to the group server. */
+private fun connectMessage(r: SyncResult): String = when (r) {
+    SyncResult.SUCCESS -> S.syncOk
+    SyncResult.FAILED -> S.syncConnectFailed
+    SyncResult.OUTDATED -> S.syncOutdated
+    SyncResult.BUSY -> S.syncBusy
+    SyncResult.NOT_CONFIGURED -> S.syncBadCode
 }

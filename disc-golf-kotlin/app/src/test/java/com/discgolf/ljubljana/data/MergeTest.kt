@@ -10,7 +10,7 @@ import org.junit.Test
  * convergence work (commutativity / idempotence / associativity) plus every concrete
  * data-loss trap surfaced in the design's adversarial review.
  *
- * Timestamps are kept small and NOW is small so the 90-day GC horizon doesn't kick in
+ * Timestamps are kept small and NOW is small so the tombstone GC horizon (Merge.TOMBSTONE_TTL_MS, one year) doesn't kick in
  * except in the dedicated GC test.
  */
 class MergeTest {

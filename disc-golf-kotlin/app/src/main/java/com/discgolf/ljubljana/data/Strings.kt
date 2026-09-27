@@ -464,6 +464,40 @@ object S {
     val shareSeasonCard get() = tr("Share season card", "Deli sezonsko kartico")
     val aceBanner get() = tr("AN ACE!", "AS!")
     val pbBanner get() = tr("Personal best!", "Osebni rekord!")
+    fun pbBannerFor(names: String) = tr("Personal best: $names", "Osebni rekord: $names")
+
+    // ── Safety confirmations (v1.2) ──────────────────────────────────────
+    val deleteForever get() = tr("Delete forever", "Izbriši za vedno")
+    val confirmDeleteForeverTitle get() = tr("Delete forever?", "Izbrišem za vedno?")
+    fun confirmDeleteForeverBody(label: String) = tr(
+        "“$label” will be gone for good. This can't be undone.",
+        "„$label“ bo trajno izbrisan. Tega ni mogoče razveljaviti."
+    )
+    val confirmEmptyTrashTitle get() = tr("Empty the trash?", "Izpraznim koš?")
+    fun confirmEmptyTrashBody(n: Int) = tr(
+        "Items deleted for good: $n. This can't be undone.",
+        "Trajno izbrisanih elementov: $n. Tega ni mogoče razveljaviti."
+    )
+    val strobeWarningTitle get() = tr("Flashing lights", "Utripajoča svetloba")
+    val strobeWarningBody get() = tr(
+        "Strobe mode flashes the whole screen. Don't turn it on around anyone who is sensitive to flashing lights (photosensitive epilepsy).",
+        "Stroboskopski način utripa po celem zaslonu. Ne vklapljaj ga v bližini ljudi, ki so občutljivi na utripajočo svetlobo (fotosenzitivna epilepsija)."
+    )
+    val turnOn get() = tr("Turn on", "Vklopi")
+    fun backToHoleTitle(n: Int) = tr("Back to hole $n?", "Nazaj na luknjo $n?")
+    fun backToHoleBody(prev: Int, next: Int) = tr(
+        "You'll edit hole $prev's scores again. Anything already entered for hole $next is cleared.",
+        "Rezultate luknje $prev boš lahko spet urejal. Kar je že vneseno za luknjo $next, se izbriše."
+    )
+    val goBack get() = tr("Go back", "Nazaj")
+    val dataProblemTitle get() = tr("Some saved data couldn't be read", "Nekaterih shranjenih podatkov ni bilo mogoče prebrati")
+    val dataProblemBody get() = tr(
+        "A copy was kept safe. Group sync and automatic backups are paused so nothing gets overwritten. Send the copy to whoever set up your group, then resume.",
+        "Kopija je varno shranjena. Skupinska sinhronizacija in samodejne kopije so ustavljene, da se nič ne prepiše. Kopijo pošlji tistemu, ki je nastavil skupino, nato nadaljuj."
+    )
+    val shareCopy get() = tr("Share the copy", "Deli kopijo")
+    val resumeSync get() = tr("Resume sync", "Nadaljuj sinhronizacijo")
+    fun appVersionLine(v: String) = tr("Version $v", "Različica $v")
     val tapToContinue get() = tr("Tap to continue →", "Pritisni za naprej →")
     val wrapMostActive get() = tr("Most active", "Najbolj aktiven")
     val wrapChampion get() = tr("Top of the table", "Vrh lestvice")

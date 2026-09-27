@@ -64,7 +64,9 @@ fun DiscGolfApp(vm: GameViewModel = viewModel()) {
             Screen.GAME_MODE -> Screen.SELECT_COURSE
             Screen.SETUP -> Screen.GAME_MODE
             Screen.ORDER -> Screen.SETUP
-            Screen.ORDER_NEXT -> Screen.PLAY
+            // Between holes and mid-round, back is handled by the screen itself (it asks before
+            // undoing a hole) — never a silent undo, and never a skip to the next hole.
+            Screen.ORDER_NEXT -> null
             Screen.PLAY -> if (state.currentHole <= 1) Screen.ORDER else null
             Screen.SUMMARY -> Screen.HOME
             Screen.HISTORY -> Screen.HOME
@@ -75,11 +77,7 @@ fun DiscGolfApp(vm: GameViewModel = viewModel()) {
             Screen.HEAD_TO_HEAD -> Screen.PLAYER_DETAIL
             Screen.SEASON_WRAPPED -> Screen.LEADERBOARD
         }
-        if (target != null) {
-            vm.navigateTo(target)
-        } else if (state.screen == Screen.PLAY && state.currentHole > 1) {
-            vm.goBackToHole()
-        }
+        if (target != null) vm.navigateTo(target)
     }
 
     val selfScrolling = state.screen in listOf(
@@ -137,7 +135,8 @@ fun DiscGolfApp(vm: GameViewModel = viewModel()) {
             LaunchedEffect(Unit) {
                 while (true) {
                     strobeOn = !strobeOn
-                    delay(80L) // ~6 flashes per second
+                    // 250 ms per phase = 2 flashes a second, under the WCAG limit of 3.
+                    delay(250L)
                 }
             }
             Box(

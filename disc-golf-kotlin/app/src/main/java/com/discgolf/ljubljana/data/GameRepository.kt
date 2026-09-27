@@ -1,11 +1,13 @@
 package com.discgolf.ljubljana.data
 
 import android.content.Context
+import androidx.annotation.Keep
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.UUID
 
@@ -13,6 +15,7 @@ import java.util.UUID
  * Single-file backup wrapper written to / read from a user-chosen file outside
  * the app sandbox. `schema` lets a future version detect and migrate old backups.
  */
+@Keep
 data class BackupData(
     val schema: Int = BACKUP_SCHEMA,
     val exportedAt: String = "",
@@ -47,7 +50,11 @@ data class BackupData(
     }
 }
 
-class GameRepository(context: Context) {
+/**
+ * The app's one store. A process-wide singleton ([get]) so the ViewModel, the reminder worker
+ * and the Application all see the same load-error state and never race separate instances.
+ */
+class GameRepository private constructor(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = context.getSharedPreferences("disc_golf_v2", Context.MODE_PRIVATE)
     private val gson = Gson()
@@ -111,15 +118,20 @@ class GameRepository(context: Context) {
 
     // ── Courses ──────────────────────────────────────────────────────────
     fun loadCourses(): List<CourseData> {
-        val json = prefs.getString("courses", null)
-        if (json != null) {
-            val type = object : TypeToken<List<CourseData>>() {}.type
-            return try { gson.fromJson(json, type) } catch (e: Exception) { listOf(DEFAULT_COURSE) }
+        val type = object : TypeToken<List<CourseData>>() {}.type
+        val parsed = parseStored<List<CourseData>>(gson, prefs.getString("courses", null), type) { l ->
+            l.filterNotNullItems().map { it.normalized() }
         }
-        // First run: seed with default
-        val defaults = listOf(DEFAULT_COURSE)
-        saveCourses(defaults)
-        return defaults
+        return when (parsed) {
+            is Parsed.Ok -> parsed.value
+            is Parsed.Corrupt -> { quarantine("courses", parsed); listOf(DEFAULT_COURSE) }
+            Parsed.Missing -> {
+                // First run: seed with default
+                val defaults = listOf(DEFAULT_COURSE)
+                saveCourses(defaults)
+                defaults
+            }
+        }
     }
 
     fun saveCourses(courses: List<CourseData>) {
@@ -128,9 +140,8 @@ class GameRepository(context: Context) {
 
     // ── Players ──────────────────────────────────────────────────────────
     fun loadPlayers(): List<String> {
-        val json = prefs.getString("players", null) ?: return emptyList()
         val type = object : TypeToken<List<String>>() {}.type
-        return try { gson.fromJson(json, type) } catch (e: Exception) { emptyList() }
+        return loadOrQuarantine<List<String>>("players", type, emptyList()) { it.filterNotNullItems() }
     }
 
     fun savePlayers(players: List<String>) {
@@ -139,9 +150,8 @@ class GameRepository(context: Context) {
 
     /** Per-name last-added/restored timestamps (roster alive-intent for sync). */
     fun loadPlayerAddedAt(): Map<String, Long> {
-        val json = prefs.getString("player_added_at", null) ?: return emptyMap()
         val type = object : TypeToken<Map<String, Long>>() {}.type
-        return try { gson.fromJson(json, type) } catch (e: Exception) { emptyMap() }
+        return loadOrQuarantine<Map<String, Long>>("player_added_at", type, emptyMap()) { it.filterNotNullEntries() }
     }
 
     fun savePlayerAddedAt(map: Map<String, Long>) {
@@ -150,9 +160,10 @@ class GameRepository(context: Context) {
 
     // ── Game History ─────────────────────────────────────────────────────
     fun loadHistory(): List<GameRecord> {
-        val json = prefs.getString("history", null) ?: return emptyList()
         val type = object : TypeToken<List<GameRecord>>() {}.type
-        return try { gson.fromJson(json, type) } catch (e: Exception) { emptyList() }
+        return loadOrQuarantine<List<GameRecord>>("history", type, emptyList()) { l ->
+            l.filterNotNullItems().map { it.normalized() }
+        }
     }
 
     fun saveHistory(history: List<GameRecord>) {
@@ -165,9 +176,10 @@ class GameRepository(context: Context) {
 
     // ── Trash ────────────────────────────────────────────────────────────
     fun loadTrash(): List<TrashedItem> {
-        val json = prefs.getString("trash", null) ?: return emptyList()
         val type = object : TypeToken<List<TrashedItem>>() {}.type
-        return try { gson.fromJson(json, type) } catch (e: Exception) { emptyList() }
+        return loadOrQuarantine<List<TrashedItem>>("trash", type, emptyList()) { l ->
+            l.filterNotNullItems().map { it.normalized() }
+        }
     }
 
     fun saveTrash(trash: List<TrashedItem>) {
@@ -203,9 +215,8 @@ class GameRepository(context: Context) {
 
     // ── Season goals (per player) ─────────────────────────────────────────
     fun loadGoals(): Map<String, SeasonGoal> {
-        val json = prefs.getString("season_goals", null) ?: return emptyMap()
         val type = object : TypeToken<Map<String, SeasonGoal>>() {}.type
-        return try { gson.fromJson(json, type) } catch (e: Exception) { emptyMap() }
+        return loadOrQuarantine<Map<String, SeasonGoal>>("season_goals", type, emptyMap()) { it.filterNotNullEntries() }
     }
 
     fun saveGoals(map: Map<String, SeasonGoal>) {
@@ -228,6 +239,10 @@ class GameRepository(context: Context) {
     fun saveStrobe(on: Boolean) {
         prefs.edit().putBoolean("strobe_mode", on).apply()
     }
+
+    /** Whether this phone's user has seen (and accepted) the flashing-lights warning. */
+    fun loadStrobeWarned(): Boolean = prefs.getBoolean("strobe_warned", false)
+    fun saveStrobeWarned() { prefs.edit().putBoolean("strobe_warned", true).apply() }
 
     // ── Device identity (multi-device sync) ───────────────────────────────
     /**
@@ -271,8 +286,16 @@ class GameRepository(context: Context) {
     // ── In-progress round (crash-safe resume) ────────────────────────────
     /** The persisted in-progress round, or null if none / unreadable. */
     fun loadActiveGame(): ActiveGame? {
-        val json = prefs.getString("active_game", null) ?: return null
-        return try { gson.fromJson(json, ActiveGame::class.java) } catch (e: Exception) { null }
+        val parsed = parseStored<ActiveGame>(gson, prefs.getString("active_game", null), ActiveGame::class.java) {
+            it.normalized()
+        }
+        return when (parsed) {
+            is Parsed.Ok -> parsed.value.takeIf { it.playingHoles.isNotEmpty() && it.throwOrder.isNotEmpty() }
+            // An unreadable in-progress round is kept aside but blocks nothing else: it isn't
+            // shared data, and the next round simply replaces it.
+            is Parsed.Corrupt -> { quarantine("active_game", parsed, blocking = false); null }
+            Parsed.Missing -> null
+        }
     }
 
     fun saveActiveGame(game: ActiveGame) {
@@ -322,7 +345,7 @@ class GameRepository(context: Context) {
             gson.fromJson(json, BackupData::class.java)
         } catch (e: Exception) {
             return null
-        } ?: return null
+        }?.normalized() ?: return null
 
         val lang = try { Lang.valueOf(backup.lang ?: Lang.EN.name) } catch (e: Exception) { Lang.EN }
         val courses = (backup.courses ?: emptyList()).ifEmpty { listOf(DEFAULT_COURSE) }
@@ -342,7 +365,8 @@ class GameRepository(context: Context) {
         saveTrash(trash)
         saveLang(lang)
         saveHandicapEnabled(backup.handicapEnabled)
-        saveStrobe(backup.strobeMode)
+        // Strobe is deliberately NOT restored: it flashes the whole screen, so it must always be
+        // switched on explicitly (after the warning) on this phone, never by a restored file.
         val theme = try { ThemePref.valueOf(backup.themePref ?: ThemePref.SYSTEM.name) } catch (e: Exception) { ThemePref.SYSTEM }
         saveThemePref(theme)
         savePrimaryPlayer(backup.primaryPlayer)
@@ -364,8 +388,9 @@ class GameRepository(context: Context) {
      */
     fun applyMergedBlob(json: String): Boolean {
         if (!looksLikeBackup(json)) return false
-        val backup = try { gson.fromJson(json, BackupData::class.java) } catch (e: Exception) { return false } ?: return false
-        val courses = (backup.courses ?: emptyList()).ifEmpty { listOf(DEFAULT_COURSE) }
+        val backup = try { gson.fromJson(json, BackupData::class.java) } catch (e: Exception) { return false }
+            ?.normalized() ?: return false
+        val courses = backup.courses.ifEmpty { listOf(DEFAULT_COURSE) }
         val courseMap = courses.associateBy { it.id }
         val history = (backup.history ?: emptyList()).map { it.withRecomputedRatings(courseMap) }
         val trash = (backup.trash ?: emptyList()).map { item ->
@@ -402,6 +427,9 @@ class GameRepository(context: Context) {
      * Best-effort: never throws into the game flow.
      */
     fun autoBackup(appVersion: String = "") {
+        // While some stored data couldn't be read, the export would carry the empty fallback
+        // and overwrite the one good file we have. Hold off until that's resolved.
+        if (hasLoadErrors()) return
         try {
             val dir = appContext.getExternalFilesDir(null) ?: return
             java.io.File(dir, AUTO_BACKUP_FILE).writeText(exportJson(appVersion))
@@ -410,7 +438,69 @@ class GameRepository(context: Context) {
         }
     }
 
+    // ── Unreadable data (quarantine) ─────────────────────────────────────
+    /**
+     * Read one stored value. On a parse failure the raw text is copied aside ([quarantine])
+     * and [fallback] is returned so the app keeps working. Saves stay ALLOWED — new rounds
+     * must persist — because the original is already safe in the quarantine file.
+     */
+    private fun <T> loadOrQuarantine(key: String, type: java.lang.reflect.Type, fallback: T, fix: (T) -> T): T =
+        when (val r = parseStored(gson, prefs.getString(key, null), type, fix)) {
+            is Parsed.Ok -> r.value
+            is Parsed.Corrupt -> { quarantine(key, r); fallback }
+            Parsed.Missing -> fallback
+        }
+
+    /**
+     * Keep a copy of unreadable stored JSON in app storage (idempotent by content hash, never
+     * overwritten) and, for shared data, record the problem so sync and auto-backup pause —
+     * otherwise the next sync or backup would publish the empty fallback over good copies.
+     */
+    private fun quarantine(key: String, corrupt: Parsed.Corrupt, blocking: Boolean = true) {
+        try {
+            val dir = quarantineDir()
+            dir.mkdirs()
+            val hash = MessageDigest.getInstance("SHA-1").digest(corrupt.raw.toByteArray())
+                .joinToString("") { "%02x".format(it) }.take(12)
+            val file = java.io.File(dir, "$key-$hash.json")
+            if (!file.exists()) file.writeText(corrupt.raw)
+        } catch (e: Exception) {
+            // Storage failed too; the prefs value itself stays untouched until the next save.
+        }
+        if (blocking) {
+            val keys = prefs.getStringSet(KEY_LOAD_ERRORS, emptySet()).orEmpty() + key
+            prefs.edit().putStringSet(KEY_LOAD_ERRORS, keys).apply()
+        }
+    }
+
+    private fun quarantineDir() =
+        java.io.File(appContext.getExternalFilesDir(null) ?: appContext.filesDir, QUARANTINE_DIR)
+
+    /** Stored keys that couldn't be read (and were quarantined). Empty when all is well. */
+    fun loadErrors(): Set<String> = prefs.getStringSet(KEY_LOAD_ERRORS, emptySet()).orEmpty()
+    fun hasLoadErrors(): Boolean = loadErrors().isNotEmpty()
+
+    /** The user has seen the problem and wants sync/backup back on. The quarantined copies stay. */
+    fun acknowledgeLoadErrors() { prefs.edit().remove(KEY_LOAD_ERRORS).apply() }
+
+    /** Quarantined copies, newest name last, for sharing with whoever can repair them. */
+    fun quarantinedFiles(): List<java.io.File> =
+        quarantineDir().listFiles()?.filter { it.isFile }?.sortedBy { it.name }.orEmpty()
+
+    private fun <T> List<T>.filterNotNullItems(): List<T> = filter { (it as Any?) != null }
+    private fun <K, V> Map<K, V>.filterNotNullEntries(): Map<K, V> =
+        filter { (k, v) -> (k as Any?) != null && (v as Any?) != null }
+
     companion object {
+        @Volatile private var INSTANCE: GameRepository? = null
+
+        fun get(context: Context): GameRepository =
+            INSTANCE ?: synchronized(this) {
+                INSTANCE ?: GameRepository(context.applicationContext).also { INSTANCE = it }
+            }
+
+        const val QUARANTINE_DIR = "quarantine"
+        private const val KEY_LOAD_ERRORS = "load_error_keys"
         const val AUTO_BACKUP_FILE = "auto-backup.json"
         private const val KEY_RATING_SCALE = "rating_scale_version"
         // Bump whenever the DGR scale changes; migration recomputes from scores.

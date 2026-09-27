@@ -26,13 +26,11 @@ keyPassword=********
 
 ## Build the release APK
 
-No `gradlew` is committed — use the cached Gradle 8.5 + Android Studio's JBR:
+The Gradle wrapper is committed (Gradle 9.4.1, AGP 9.2.1). Set `JAVA_HOME` to Android Studio's JBR:
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-& "C:\Users\<you>\.gradle\wrapper\dists\gradle-8.5-bin\5t9huq95ubn472n8rpzujfbqh\gradle-8.5\bin\gradle.bat" `
-  -p "C:\path\to\disc-golf-kotlin" `
-  :app:assembleRelease --console=plain
+.\gradlew.bat :app:testDebugUnitTest :app:assembleRelease --console=plain
 ```
 
 The signed APK lands at `app/build/outputs/apk/release/app-release.apk`. Send that file to
@@ -60,3 +58,12 @@ from the server. After everyone is on release-signed builds, in-place updates wo
 You generate that code on your own device after setting up sync (Settings → Group Sync →
 **Copy group code**), or build it from your server URL, group id and token. The server itself
 is in [`server/`](server/README.md).
+
+## Changing the data format (BACKUP_SCHEMA)
+
+Older builds drop fields they don't know and push the stripped data back to the group, so:
+
+1. Ship the new build WITHOUT the schema change first; wait until the server log shows every
+   phone pushing with the new version (`app=1.2`).
+2. Set `MIN_APP_VERSION` on the sync server to that version (older builds then get HTTP 426).
+3. Only then ship the build that bumps `BACKUP_SCHEMA`, and raise `MIN_APP_VERSION` again.

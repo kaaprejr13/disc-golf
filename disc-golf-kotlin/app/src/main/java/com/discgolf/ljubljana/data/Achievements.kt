@@ -83,6 +83,13 @@ data class EarnedAchievement(val def: AchievementDef, val current: Int) {
 }
 
 object Achievements {
+    /**
+     * The catalog is calibrated for the 18-hole default Ljubljana course: absolute totals
+     * ("under 65") and its signature holes. It is only evaluated for full normal rounds on
+     * [DEFAULT_COURSE] — see GameViewModel.getAchievements.
+     */
+    val courseId: String get() = DEFAULT_COURSE.id
+
     val ALL: List<AchievementDef> = listOf(
         AchievementDef("breaking_the_seal", "🐦", AchTier.BRONZE,
             "Breaking the Seal", "Prvi birdie",
@@ -211,7 +218,29 @@ data class MatchAwardDef(
     val desc: String get() = trL(descEn, descSi)
 }
 
-private class AwardRule(val def: MatchAwardDef, val winners: (List<MatchPlayerView>) -> List<String>)
+/**
+ * Which rounds an award may fire on. Several awards were calibrated on the 18-hole
+ * Ljubljana course: absolute totals ("under 65") or its signature hole numbers (#9, #14,
+ * #16-#18). On a 9-hole round or another course those would hand out nonsense, so each
+ * rule declares the least it needs.
+ */
+enum class AwardScope {
+    /** Meaningful on any round (relative to the field or per hole). */
+    ANY,
+    /** Needs a full round — counts of bogeys/birdies across "the whole card", front vs back. */
+    FULL,
+    /** Needs a full normal round on the default Ljubljana course (absolute totals, hole numbers). */
+    HOME
+}
+
+/** What kind of round the awards are for. */
+data class MatchRound(val full: Boolean, val homeCourse: Boolean)
+
+private class AwardRule(
+    val def: MatchAwardDef,
+    val scope: AwardScope = AwardScope.ANY,
+    val winners: (List<MatchPlayerView>) -> List<String>
+)
 
 object MatchAwards {
     private fun mvp(vs: List<MatchPlayerView>): MatchPlayerView? =
@@ -243,7 +272,7 @@ object MatchAwards {
         AwardRule(MatchAwardDef("beast_slayer", "🐲", true, 2,
             "Beast Slayer", "Pobijalec zveri",
             "Best combined score on the signature trio #9, #14, #18.",
-            "Najboljši skupni rezultat na #9, #14, #18.")) { vs ->
+            "Najboljši skupni rezultat na #9, #14, #18."), AwardScope.HOME) { vs ->
             val elig = vs.filter { it.diffAtHole(9) != null && it.diffAtHole(14) != null && it.diffAtHole(18) != null }
             val w = elig.minWithOrNull(compareBy<MatchPlayerView> {
                 it.diffAtHole(9)!! + it.diffAtHole(14)!! + it.diffAtHole(18)!!
@@ -252,7 +281,7 @@ object MatchAwards {
         AwardRule(MatchAwardDef("the_closer", "🔒", true, 2,
             "The Closer", "Zaključevalec",
             "Ice in the veins: best score across the final three holes #16–#18.",
-            "Mirne živce: najboljši na zadnjih treh luknjah #16–#18.")) { vs ->
+            "Mirne živce: najboljši na zadnjih treh luknjah #16–#18."), AwardScope.HOME) { vs ->
             val elig = vs.filter { it.diffAtHole(16) != null && it.diffAtHole(17) != null && it.diffAtHole(18) != null }
             val w = elig.minWithOrNull(compareBy<MatchPlayerView> {
                 it.diffAtHole(16)!! + it.diffAtHole(17)!! + it.diffAtHole(18)!!
@@ -267,12 +296,12 @@ object MatchAwards {
         AwardRule(MatchAwardDef("comeback_kid", "📈", true, 3,
             "Comeback Kid", "Preobrat",
             "Back-9 way better than the front-9. Finished like a different player.",
-            "Zadnjih 9 veliko boljših od prvih 9. Kot drug igralec.")) { vs ->
+            "Zadnjih 9 veliko boljših od prvih 9. Kot drug igralec."), AwardScope.FULL) { vs ->
             vs.filter { it.isFull && (it.front9 - it.back9) >= 4 }.map { it.name } },
         AwardRule(MatchAwardDef("sub_65_sniper", "🔭", true, 4,
             "Sub-65 Sniper", "Ostrostrelec pod 65",
             "Posted a round under 65. Elite scoring, certified.",
-            "Krog pod 65. Elitno, potrjeno.")) { vs ->
+            "Krog pod 65. Elitno, potrjeno."), AwardScope.HOME) { vs ->
             vs.filter { it.total < 65 }.map { it.name } },
         AwardRule(MatchAwardDef("eagle_eye", "🦅", true, 4,
             "Eagle Eye", "Orlovo oko",
@@ -282,25 +311,25 @@ object MatchAwards {
         AwardRule(MatchAwardDef("the_machine", "🤖", true, 4,
             "The Machine", "Stroj",
             "Robotic: every hole within one of par. No disasters.",
-            "Robotsko: vsaka luknja znotraj enega od para. Brez polomov.")) { vs ->
+            "Robotsko: vsaka luknja znotraj enega od para. Brez polomov."), AwardScope.FULL) { vs ->
             vs.filter { it.worstHole <= 1 }.map { it.name } },
         AwardRule(MatchAwardDef("personal_everest", "⛰️", true, 5,
             "Personal Everest", "Osebni Everest",
             "Broke 70 this round. A milestone all the same.",
-            "Pod 70 ta krog. Vseeno mejnik.")) { vs ->
+            "Pod 70 ta krog. Vseeno mejnik."), AwardScope.HOME) { vs ->
             val m = mvp(vs)?.name
             vs.filter { it.total < 70 && it.name != m }.map { it.name } },
         AwardRule(MatchAwardDef("wall_magnet", "🧱", false, 6,
             "Wall Magnet", "Magnet za zid",
             "The trees loved you. Most double-bogey-or-worse holes (5+).",
-            "Drevesa so te oboževala. Največ dvojnih bogeyjev ali hujših (5+).")) { vs ->
+            "Drevesa so te oboževala. Največ dvojnih bogeyjev ali hujših (5+)."), AwardScope.FULL) { vs ->
             // most blow-up holes wins; tie → worse (higher) total
             val w = vs.sortedWith(compareByDescending<MatchPlayerView> { it.doublesPlus }.thenByDescending { it.total }).firstOrNull()
             if (w != null && w.doublesPlus >= 5) listOf(w.name) else emptyList() },
         AwardRule(MatchAwardDef("blew_the_lead", "🫠", false, 6,
             "Blew the Lead", "Zapravil prednost",
             "Best front-9 of the group, then folded on the back. Choke documented.",
-            "Najboljših prvih 9, nato zlom na zadnjih. Dokumentirano.")) { vs ->
+            "Najboljših prvih 9, nato zlom na zadnjih. Dokumentirano."), AwardScope.FULL) { vs ->
             val full = vs.filter { it.isFull }
             if (full.size < 2) emptyList() else {
                 val leader = full.minWithOrNull(compareBy<MatchPlayerView> { it.front9 }.thenBy { it.total })
@@ -329,17 +358,17 @@ object MatchAwards {
         AwardRule(MatchAwardDef("birdieless", "🚫", false, 8,
             "Birdie-Less", "Brez birdieja",
             "A full round and not a single birdie. The chances were there. Allegedly.",
-            "Cel krog brez birdieja. Priložnosti so bile. Baje.")) { vs ->
+            "Cel krog brez birdieja. Priložnosti so bile. Baje."), AwardScope.FULL) { vs ->
             vs.filter { it.birdies == 0 }.map { it.name } },
         AwardRule(MatchAwardDef("bogey_golf", "😐", false, 8,
             "Bogey Golf", "Bogey golf",
             "Bogey after bogey. Relentlessly, painfully average.",
-            "Bogey za bogeyjem. Neusmiljeno povprečno.")) { vs ->
+            "Bogey za bogeyjem. Neusmiljeno povprečno."), AwardScope.FULL) { vs ->
             vs.filter { it.bogeys >= 12 && it.birdies == 0 }.map { it.name } },
         AwardRule(MatchAwardDef("participation", "🎖️", false, 9,
             "Participation Trophy", "Trofeja za udeležbo",
             "You finished all the holes. That is a sentence we can say about you.",
-            "Končal si vse luknje. To je stavek, ki ga lahko rečemo o tebi.")) { vs ->
+            "Končal si vse luknje. To je stavek, ki ga lahko rečemo o tebi."), AwardScope.FULL) { vs ->
             val m = mvp(vs)?.name
             vs.filter { it.name != m && it.birdies == 0 && it.relPar >= 15 }.map { it.name } }
     )
@@ -347,16 +376,24 @@ object MatchAwards {
     /** Fallback so every finisher gets at least one card (CS2 end screen is never empty). */
     private val FALLBACK = MatchAwardDef("mr_reliable", "🥏", true, 50,
         "Mr. Reliable", "G. Zanesljivi",
-        "Showed up, played all 18, caused no headlines. A round was had.",
-        "Prišel, odigral vseh 18, brez naslovnic. Krog je bil odigran.")
+        "Showed up, played every hole, caused no headlines. A round was had.",
+        "Prišel, odigral vse luknje, brez naslovnic. Krog je bil odigran.")
 
-    /** Assign awards to each player (capped & priority-sorted for a tidy end screen). */
-    fun assign(views: List<MatchPlayerView>): Map<String, List<MatchAwardDef>> {
+    /**
+     * Assign awards to each player (capped & priority-sorted for a tidy end screen). Rules
+     * whose [AwardScope] the [round] doesn't satisfy are skipped.
+     */
+    fun assign(views: List<MatchPlayerView>, round: MatchRound): Map<String, List<MatchAwardDef>> {
         if (views.isEmpty()) return emptyMap()
         val byPlayer = linkedMapOf<String, MutableList<MatchAwardDef>>()
         views.forEach { byPlayer[it.name] = mutableListOf() }
         RULES.forEach { rule ->
-            rule.winners(views).forEach { name -> byPlayer[name]?.add(rule.def) }
+            val allowed = when (rule.scope) {
+                AwardScope.ANY -> true
+                AwardScope.FULL -> round.full
+                AwardScope.HOME -> round.full && round.homeCourse
+            }
+            if (allowed) rule.winners(views).forEach { name -> byPlayer[name]?.add(rule.def) }
         }
         return byPlayer.mapValues { (_, list) ->
             (if (list.isEmpty()) listOf(FALLBACK) else list).sortedBy { it.priority }.take(4)
