@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Backup files written to cacheDir for ACTION_SEND sharing -->
+    <cache-path name="backups" path="." />
+    <!-- Rolling auto-backup in app-specific external storage -->
+    <external-files-path name="auto" path="." />
+</paths>

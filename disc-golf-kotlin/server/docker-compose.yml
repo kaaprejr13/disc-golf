@@ -1,0 +1,16 @@
+# Run the Disc Golf sync server with Dockge/Portainer/plain docker, or as a reference for
+# the TrueNAS Custom App fields. The official python image is used as-is (no build).
+services:
+  discgolf-sync:
+    image: python:3.12-slim
+    command: ["python", "/app/sync.py"]
+    environment:
+      GROUP_TOKENS: "ljubljana:CHANGE-ME-long-random"
+      DATA_DIR: "/data"
+      PORT: "8090"
+    volumes:
+      - ./app:/app:ro      # put sync.py in ./app
+      - ./data:/data       # canonical group files (back this up)
+    ports:
+      - "30090:8090"
+    restart: unless-stopped

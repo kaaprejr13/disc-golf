@@ -1,0 +1,23 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+
+# IDE
+.idea/
+*.iml
+.claude/settings.local.json
+
+# Secrets & machine-local config — never commit
+keystore.properties
+local.properties
+*.jks
+*.keystore
+
+# Generated
+disc-golf-kotlin/app/release/
+**/.claude/settings.local.json
+__pycache__/
+*.pyc
