@@ -1,0 +1,8 @@
+# Binary assets: never touch line endings
+*.ttf binary
+*.otf binary
+*.jar binary
+*.png binary
+*.jks binary
+# Shell script must keep LF to run on Unix
+gradlew text eol=lf
