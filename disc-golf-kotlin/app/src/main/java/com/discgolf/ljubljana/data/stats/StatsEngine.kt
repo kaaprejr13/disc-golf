@@ -300,9 +300,11 @@ class StatsEngine(
     fun getCourseRecords(courseId: String): List<CourseRecord> {
         val course = courses.find { it.id == courseId } ?: return emptyList()
         val full = course.totalHoles
+        // Oldest first: on an exact tie the record belongs to whoever set it first (as in
+        // Wrapped), whatever order a sync or restore left the history in.
         val games = history.filter {
             it.isCounted && it.courseId == courseId
-        }
+        }.sortedBy { it.id }
         fun fmtRel(r: Int) = if (r == 0) "E" else if (r > 0) "+$r" else "$r"
         fun longestPar(diffs: List<Int>): Int {
             var b = 0; var run = 0
