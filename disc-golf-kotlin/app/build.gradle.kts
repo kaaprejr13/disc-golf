@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.screenshot)
 }
 
 android {
@@ -55,6 +56,11 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Compose Preview Screenshot Testing: the @PreviewTest functions under src/screenshotTest
+    // render to PNGs on the JVM, so the design-system components are checked in Daylight, Neon,
+    // Sun, large text and Slovene without a device. References live in src/screenshotTestDebug.
+    experimentalProperties["android.experimental.enableScreenshotTest"] = true
 }
 
 kotlin {
@@ -85,4 +91,7 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
+
+    screenshotTestImplementation(libs.screenshot.validation.api)
+    screenshotTestImplementation(libs.androidx.compose.ui.tooling)
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -11,10 +12,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.discgolf.ljubljana.data.S
+import com.discgolf.ljubljana.ui.components.ds.DsLook
+import com.discgolf.ljubljana.ui.components.ds.PrimaryCta
+import com.discgolf.ljubljana.ui.components.ds.dsLook
 import com.discgolf.ljubljana.ui.charts.*
 import com.discgolf.ljubljana.ui.screens.course.*
 import com.discgolf.ljubljana.ui.screens.history.*
@@ -33,8 +41,10 @@ import java.io.File
 // them straight into ui/components and restyle them in one place.
 
 /**
- * The one confirmation for irreversible actions: a plain question, the consequence in one
- * line, and a red confirm button. Dismissing is always the safe default.
+ * The one confirmation for risky actions: a plain question, the consequence in one line, then
+ * the safe way out as the big filled button and the risky action below it in red. Same
+ * language as the canvas exit sheet: the thumb lands on "keep it safe" first, and tapping
+ * outside or Back also dismisses.
  */
 @Composable
 fun DestructiveConfirmDialog(
@@ -44,18 +54,75 @@ fun DestructiveConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(body) },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-            ) { Text(confirmLabel, fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(S.cancel) } }
-    )
+    BasicAlertDialog(onDismissRequest = onDismiss) {
+        DestructiveConfirmCard(title, body, confirmLabel, onConfirm, onDismiss)
+    }
+}
+
+/** The dialog's face, split out so screenshot tests can render it without a dialog window. */
+@Composable
+internal fun DestructiveConfirmCard(
+    title: String,
+    body: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val look = dsLook()
+    val sun = look == DsLook.SUN
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        // The sheet is white on the Daylight ground and one step raised at night.
+        color = if (look == DsLook.DAYLIGHT) scheme.surfaceContainerLowest else scheme.surfaceContainerHigh,
+        contentColor = scheme.onSurface,
+        border = if (sun) BorderStroke(2.dp, scheme.outlineVariant) else null,
+    ) {
+        Column(
+            modifier = Modifier.padding(Space.xl),
+            verticalArrangement = Arrangement.spacedBy(Space.xl),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = if (sun) 28.sp else 26.sp,
+                        lineHeight = if (sun) 32.sp else 30.sp,
+                    ),
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = if (sun) 17.sp else 15.sp,
+                        lineHeight = if (sun) 24.sp else 22.sp,
+                    ),
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                PrimaryCta(text = S.cancel, onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+                TextButton(
+                    onClick = onConfirm,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Space.touchLarge),
+                    shape = MaterialTheme.shapes.small,
+                    colors = ButtonDefaults.textButtonColors(contentColor = scheme.error),
+                ) {
+                    Text(
+                        text = confirmLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = if (sun) 17.sp else 15.sp,
+                            lineHeight = if (sun) 22.sp else 20.sp,
+                        ),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
 }
 
 /**
