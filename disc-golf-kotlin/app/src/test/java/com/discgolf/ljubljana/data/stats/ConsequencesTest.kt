@@ -259,9 +259,10 @@ class ConsequencesTest {
     @Test fun markSeenIsBoundedAndKeepsTheNewest() {
         val h = (1..10).map { round(it, "A" to 3, "B" to 5, origin = "phoneB") }
         val seen = markSeen(emptySet(), h, max = 5)
-        assertEquals(5, seen.size)
-        assertTrue(h.takeLast(4).all { gameKey(it) in seen }) // the newest four, plus a trim marker
-        assertTrue(h.take(6).none { gameKey(it) in seen })
+        assertEquals(5, seen.size)                            // the bound includes both markers
+        assertTrue(h.takeLast(3).all { gameKey(it) in seen }) // the newest three + trim + seeded
+        assertTrue(h.take(7).none { gameKey(it) in seen })
+        assertTrue(isSeeded(seen))
         assertEquals("trimmed rounds don't come back as new", 0, unseenCount(h, seen, "me"))
 
         val fresh = round(11, "B" to 3, "A" to 5, origin = "phoneB")
@@ -271,8 +272,18 @@ class ConsequencesTest {
         assertTrue(gameKey(fresh) in again)
         assertEquals(0, unseenCount(h + fresh, again, "me"))
 
-        // Within the bound nothing is dropped and no marker is added.
-        assertEquals(h.map(::gameKey).toSet(), markSeen(emptySet(), h))
+        // Within the bound nothing is dropped and only the seeded marker is added.
+        val all = markSeen(emptySet(), h)
+        assertEquals(h.map(::gameKey).toSet(), all.filterNot { it.startsWith("~") }.toSet())
+        assertEquals(h.size + 1, all.size)
+    }
+
+    @Test fun aSeededButEmptySetStillAnnouncesTheFirstSync() {
+        assertFalse(isSeeded(emptySet()))
+        val seeded = markSeen(emptySet(), emptyList())       // first launch, nothing on the phone yet
+        assertTrue(isSeeded(seeded))                         // so the caller won't seed again...
+        val firstSync = listOf(round(1, "A" to 3, "B" to 5, origin = "phoneB"))
+        assertEquals(1, unseenCount(firstSync, seeded, "me")) // ...and the friend's round is news
     }
 
     // ── Localisation ────────────────────────────────────────────────────────

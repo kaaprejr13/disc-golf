@@ -550,8 +550,12 @@ class StatsEngine(
     /** Swipeable "Wrapped" recap of one [season], every slide built from that season's
      *  counted rounds only. Empty if the season has none. */
     fun getSeasonWrapped(season: Season): List<WrapSlide> {
-        val games = history.filter { it.isCounted && season.contains(it.id) }
+        // Oldest first, and names break ties: two phones holding the same rounds in a different
+        // order (after a sync or restore) must name the same player on every slide. On an exact
+        // tie for a record, the first to set it keeps it.
+        val games = history.filter { it.isCounted && season.contains(it.id) }.sortedBy { it.id }
         if (games.isEmpty()) return emptyList()
+        val mostThenName = compareBy<Map.Entry<String, Int>> { it.value }.thenByDescending { it.key }
         fun fmtRel(r: Int) = if (r == 0) "E" else if (r > 0) "+$r" else "$r"
         val slides = mutableListOf<WrapSlide>()
         val totalThrows = games.sumOf { g -> g.players.sumOf { it.total } }
@@ -560,12 +564,12 @@ class StatsEngine(
 
         val byRounds = linkedMapOf<String, Int>()
         games.forEach { it.players.forEach { p -> byRounds[p.name] = (byRounds[p.name] ?: 0) + 1 } }
-        byRounds.maxByOrNull { it.value }?.let {
+        byRounds.entries.maxWithOrNull(mostThenName)?.let {
             slides.add(WrapSlide("🏃", S.wrapMostActive, it.key, SeasonStrings.acrossRounds(it.value)))
         }
         val allCards = games.flatMap { g -> g.players.map { g to it } }
         // Totals only compare on one course: the lowest round comes from the most-played one.
-        val mainCourse = games.groupingBy { it.courseId }.eachCount().maxByOrNull { it.value }?.key
+        val mainCourse = games.groupingBy { it.courseId }.eachCount().entries.maxWithOrNull(mostThenName)?.key
         allCards.filter { it.first.courseId == mainCourse }.minByOrNull { it.second.total }?.let { (g, p) ->
             slides.add(WrapSlide("🏆", S.recLowestRound, "${p.total} (${fmtRel(p.relPar)})", "${p.name} · ${g.date}"))
         }
@@ -578,7 +582,7 @@ class StatsEngine(
         }
         val votes = linkedMapOf<String, Int>()
         games.forEach { g -> g.social?.mvpVotes?.forEach { name -> votes[name] = (votes[name] ?: 0) + 1 } }
-        votes.maxByOrNull { it.value }?.let {
+        votes.entries.maxWithOrNull(mostThenName)?.let {
             slides.add(WrapSlide("🌟", S.wrapMvp, it.key, SeasonStrings.votes(it.value)))
         }
         slides.add(WrapSlide("🎉", S.wrapOutro, S.discGolf, ""))

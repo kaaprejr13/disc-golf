@@ -154,7 +154,10 @@ fun hallOfChampions(
     return seasonsIn(history, zone).filter { it.year < current }.mapNotNull { season ->
         val rows = rankRows(tableRounds(history, season, zone), minRounds)
         val top = rows.firstOrNull() ?: return@mapNotNull null // only solo rounds that year
-        Champion(season, top.name, top.halfPoints, top.rounds, top.wins, top.qualified, rows.getOrNull(1)?.name)
+        // The runner-up is judged like the champion: the next qualified player when the champion
+        // qualified, so a two-round visitor can't be "runner-up" to a season regular.
+        val runnerUp = rows.drop(1).firstOrNull { it.qualified == top.qualified } ?: rows.getOrNull(1)
+        Champion(season, top.name, top.halfPoints, top.rounds, top.wins, top.qualified, runnerUp?.name)
     }
 }
 

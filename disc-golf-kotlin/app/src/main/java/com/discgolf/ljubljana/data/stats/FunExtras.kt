@@ -291,6 +291,7 @@ fun acePot(history: List<GameRecord>, now: Long, stakePerPlayer: Int = 1): AcePo
         }
     }
     val ordered = contributors.entries
+        .filter { it.value > 0 } // a zero stake means nobody has paid in
         .sortedWith(compareBy({ -it.value }, { it.key }))
         .associateTo(LinkedHashMap()) { it.key to it.value }
     return AcePot(since, lastAceRound.lastOrNull(), pot, ordered, lastAceRound, lastWon)
@@ -348,7 +349,8 @@ fun monthlyChallenge(
     require(month in 1..12) { "month must be 1-12, was $month" }
     val kind = challengeKindFor(year, month)
     val key = year * 12 + (month - 1)
-    val byMonth = history.filter { it.isCounted }.groupBy { monthKey(it.id, timeZone) }
+    // Like the ace pot, ignore rounds stamped after `now` (a phone with its clock ahead).
+    val byMonth = history.filter { it.isCounted && it.id <= now }.groupBy { monthKey(it.id, timeZone) }
     val past = byMonth.keys.filter { it < key }.sortedDescending().take(12)
         .map { challengeValue(kind, byMonth.getValue(it), courses) }
     val target = if (past.isEmpty()) kind.fallback

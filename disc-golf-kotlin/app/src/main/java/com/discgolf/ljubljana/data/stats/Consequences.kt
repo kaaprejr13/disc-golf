@@ -282,7 +282,9 @@ data class FeedItem(
     val winnerRelPar: Int,
     val playerCount: Int,
     /** The round's most important consequence, or null (nothing notable, or it didn't count). */
-    val headline: Consequence?
+    val headline: Consequence?,
+    /** Everyone tied for the lowest total, [winner] first — a shared win is shown as shared. */
+    val coWinners: List<String> = listOf(winner)
 )
 
 /** A round's group-wide identity, identical to the sync merge key ([Merge.gameKey]). */
@@ -311,6 +313,7 @@ fun sinceLastSeen(
 ): List<FeedItem> =
     unseen(history, seenKeys, myDeviceId).take(maxItems.coerceAtLeast(0)).map { g ->
         val top = g.players.minWith(compareBy<PlayerGameResult>({ it.total }, { it.name }))
+        val coWinners = g.players.filter { it.total == top.total }.map { it.name }.sorted()
         FeedItem(
             gameKey = gameKey(g),
             date = g.date,
@@ -319,7 +322,8 @@ fun sinceLastSeen(
             winnerTotal = top.total,
             winnerRelPar = top.relPar,
             playerCount = g.players.size,
-            headline = consequencesOf(g, history, courses, savedPlayers, now, 1).headline
+            headline = consequencesOf(g, history, courses, savedPlayers, now, 1).headline,
+            coWinners = coWinners
         )
     }
 
@@ -345,20 +349,31 @@ private fun unseen(history: List<GameRecord>, seenKeys: Set<String>, myDeviceId:
  * than the whole remembered window is never announced.
  */
 fun markSeen(seenKeys: Set<String>, history: List<GameRecord>, max: Int = 200): Set<String> {
-    val cap = max.coerceAtLeast(1)
+    // The bound includes the markers: one "seeded" marker always, one trim marker when trimming.
+    val cap = max.coerceAtLeast(3)
     var horizon = trimHorizon(seenKeys)
-    val keys = (seenKeys.filterNot { it.startsWith(TRIM_MARKER) } + history.map(::gameKey))
+    val keys = (seenKeys.filterNot { it.startsWith(MARKER_PREFIX) } + history.map(::gameKey))
         .distinct()
         .sortedWith(compareByDescending<String> { keyId(it) ?: Long.MIN_VALUE }.thenBy { it })
-    val room = if (horizon == null && keys.size <= cap) cap else cap - 1
+    val room = if (horizon == null && keys.size <= cap - 1) cap - 1 else cap - 2
     keys.drop(room).mapNotNull(::keyId).maxOrNull()?.let { horizon = maxOf(horizon ?: it, it) }
     val out = LinkedHashSet(keys.take(room))
     horizon?.let { out.add(TRIM_MARKER + it) }
+    out.add(SEEDED_MARKER)
     return out
 }
 
-// Can't collide with a real key: origins are install UUIDs or "legacy".
+/**
+ * Whether [markSeen] has ever run for this set. Seed on first use (mark everything already on
+ * the phone as seen) only when this is false — an empty set is not the signal, because a set
+ * seeded on an empty history is empty too, and re-seeding would swallow the first sync's rounds.
+ */
+fun isSeeded(seenKeys: Set<String>): Boolean = SEEDED_MARKER in seenKeys
+
+// Markers can't collide with a real key: origins are install UUIDs or "legacy".
+private const val MARKER_PREFIX = "~"
 private const val TRIM_MARKER = "~trimmed:"
+private const val SEEDED_MARKER = "~seeded"
 
 private fun keyId(key: String): Long? = key.substringAfterLast(':').toLongOrNull()
 
