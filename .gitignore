@@ -21,3 +21,6 @@ disc-golf-kotlin/app/release/
 **/.claude/settings.local.json
 __pycache__/
 *.pyc
+
+# Agent worktrees (separate checkouts of this repo)
+.claude/worktrees/
