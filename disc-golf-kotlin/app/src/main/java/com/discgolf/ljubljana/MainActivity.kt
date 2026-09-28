@@ -63,34 +63,9 @@ fun DiscGolfApp(vm: GameViewModel = viewModel()) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Handle system back gesture / button
-    BackHandler(enabled = state.screen != Screen.HOME) {
-        val target = when (state.screen) {
-            Screen.HOME -> null
-            Screen.SETTINGS -> Screen.HOME
-            Screen.MANAGE_COURSES -> Screen.SETTINGS
-            Screen.EDIT_COURSE -> Screen.MANAGE_COURSES
-            Screen.MANAGE_PLAYERS -> Screen.SETTINGS
-            Screen.TRASH -> Screen.SETTINGS
-            Screen.SELECT_COURSE -> Screen.HOME
-            Screen.GAME_MODE -> Screen.SELECT_COURSE
-            Screen.SETUP -> Screen.GAME_MODE
-            Screen.ORDER -> Screen.SETUP
-            // Between holes and mid-round, back is handled by the screen itself (it asks before
-            // undoing a hole) — never a silent undo, and never a skip to the next hole.
-            Screen.ORDER_NEXT -> null
-            Screen.PLAY -> if (state.currentHole <= 1) Screen.ORDER else null
-            Screen.SUMMARY -> Screen.HOME
-            Screen.HISTORY -> Screen.HOME
-            Screen.GAME_DETAIL -> Screen.HISTORY
-            Screen.PLAYER_DETAIL -> Screen.HISTORY
-            Screen.COURSE_STATS -> Screen.HISTORY
-            Screen.LEADERBOARD -> Screen.HOME
-            Screen.HEAD_TO_HEAD -> Screen.PLAYER_DETAIL
-            Screen.SEASON_WRAPPED -> Screen.LEADERBOARD
-        }
-        if (target != null) vm.navigateTo(target)
-    }
+    // System back pops the ViewModel's back stack (screens with their own rules — mid-round
+    // Play and the between-holes order — register their own BackHandler, which wins).
+    BackHandler(enabled = state.screen != Screen.HOME) { vm.back() }
 
     val selfScrolling = state.screen in listOf(
         Screen.HISTORY, Screen.GAME_DETAIL, Screen.PLAYER_DETAIL, Screen.COURSE_STATS, Screen.LEADERBOARD, Screen.HEAD_TO_HEAD, Screen.SEASON_WRAPPED,
@@ -116,27 +91,31 @@ fun DiscGolfApp(vm: GameViewModel = viewModel()) {
                     )
                     .padding(bottom = 16.dp)
             ) {
-                when (state.screen) {
-                    Screen.HOME -> HomeScreen(vm)
-                    Screen.SETTINGS -> SettingsScreen(vm)
-                    Screen.MANAGE_COURSES -> ManageCoursesScreen(vm)
-                    Screen.EDIT_COURSE -> EditCourseScreen(vm)
-                    Screen.MANAGE_PLAYERS -> ManagePlayersScreen(vm)
-                    Screen.TRASH -> TrashScreen(vm)
-                    Screen.SELECT_COURSE -> SelectCourseScreen(vm)
-                    Screen.GAME_MODE -> GameModeScreen(vm)
-                    Screen.SETUP -> SetupScreen(vm)
-                    Screen.ORDER -> OrderScreen(vm, isNext = false)
-                    Screen.ORDER_NEXT -> OrderScreen(vm, isNext = true)
-                    Screen.PLAY -> PlayScreen(vm)
-                    Screen.SUMMARY -> SummaryScreen(vm)
-                    Screen.HISTORY -> HistoryScreen(vm)
-                    Screen.GAME_DETAIL -> GameDetailScreen(vm)
-                    Screen.PLAYER_DETAIL -> PlayerDetailScreen(vm)
-                    Screen.COURSE_STATS -> CourseStatsScreen(vm)
-                    Screen.LEADERBOARD -> LeaderboardScreen(vm)
-                    Screen.HEAD_TO_HEAD -> HeadToHeadScreen(vm)
-                    Screen.SEASON_WRAPPED -> SeasonWrappedScreen(vm)
+                // Strings come from the global S, which Compose can't observe: rebuild the screen
+                // when the language changes (rare) instead of every screen reading state.lang.
+                key(state.lang) {
+                    when (state.screen) {
+                        Screen.HOME -> HomeScreen(vm)
+                        Screen.SETTINGS -> SettingsScreen(vm)
+                        Screen.MANAGE_COURSES -> ManageCoursesScreen(vm)
+                        Screen.EDIT_COURSE -> EditCourseScreen(vm)
+                        Screen.MANAGE_PLAYERS -> ManagePlayersScreen(vm)
+                        Screen.TRASH -> TrashScreen(vm)
+                        Screen.SELECT_COURSE -> SelectCourseScreen(vm)
+                        Screen.GAME_MODE -> GameModeScreen(vm)
+                        Screen.SETUP -> SetupScreen(vm)
+                        Screen.ORDER -> OrderScreen(vm, isNext = false)
+                        Screen.ORDER_NEXT -> OrderScreen(vm, isNext = true)
+                        Screen.PLAY -> PlayScreen(vm)
+                        Screen.SUMMARY -> SummaryScreen(vm)
+                        Screen.HISTORY -> HistoryScreen(vm)
+                        Screen.GAME_DETAIL -> GameDetailScreen(vm)
+                        Screen.PLAYER_DETAIL -> PlayerDetailScreen(vm)
+                        Screen.COURSE_STATS -> CourseStatsScreen(vm)
+                        Screen.LEADERBOARD -> LeaderboardScreen(vm)
+                        Screen.HEAD_TO_HEAD -> HeadToHeadScreen(vm)
+                        Screen.SEASON_WRAPPED -> SeasonWrappedScreen(vm)
+                    }
                 }
             }
         }

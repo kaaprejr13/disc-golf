@@ -97,8 +97,6 @@ import kotlinx.coroutines.delay
 @Composable
 fun HomeScreen(vm: GameViewModel) {
     val state by vm.state.collectAsState()
-    // Reading state.lang ensures recomposition on language change
-    val lang = state.lang
     val onThisDay = remember(state.gameHistory) { vm.getOnThisDay() }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

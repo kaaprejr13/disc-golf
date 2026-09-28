@@ -99,7 +99,6 @@ import kotlinx.coroutines.delay
 fun GameDetailScreen(vm: GameViewModel) {
     val state by vm.state.collectAsState()
     val game = state.selectedGame ?: return
-    val lang = state.lang
     var editMode by remember(game.id) { mutableStateOf(false) }
     // Holes exactly as played (snapshot- and half-round-aware), matching editRoundScore.
     val playedHoles = vm.holesForGame(game)
@@ -112,7 +111,7 @@ fun GameDetailScreen(vm: GameViewModel) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.HISTORY) }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
             actions = {
                 if (playedHoles != null) {
                     IconButton(onClick = { editMode = !editMode }) {

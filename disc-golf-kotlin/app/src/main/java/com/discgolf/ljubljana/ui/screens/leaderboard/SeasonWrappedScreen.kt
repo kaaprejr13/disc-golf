@@ -101,7 +101,7 @@ fun SeasonWrappedScreen(vm: GameViewModel) {
     val slides = remember(state.gameHistory) { vm.getSeasonWrapped() }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text(S.seasonRecap) },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.LEADERBOARD) }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         if (slides.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {

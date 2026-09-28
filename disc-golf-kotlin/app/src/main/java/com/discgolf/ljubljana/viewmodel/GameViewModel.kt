@@ -28,6 +28,9 @@ enum class SyncResult { SUCCESS, FAILED, NOT_CONFIGURED, BUSY, OUTDATED }
 
 data class GameState(
     val screen: Screen = Screen.HOME,
+    // Where back goes: the screens that led here, HOME first, [screen] last. Screen arguments
+    // (selectedGame, selectedPlayer, …) stay in their own fields, as before.
+    val backStack: List<Screen> = listOf(Screen.HOME),
     // Game
     val activeCourse: CourseData? = null,
     val players: List<String> = emptyList(),
@@ -161,9 +164,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             playingHoles = g.playingHoles,
             halfRound = g.halfRound,
             predictions = g.predictions,
-            resumable = null,
-            screen = Screen.PLAY
-        )
+            resumable = null
+        ).goTo(Screen.PLAY)
     }
 
     /** Throw away the offered interrupted round. */
@@ -173,7 +175,34 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun navigateTo(screen: Screen) {
-        _state.value = _state.value.copy(screen = screen)
+        _state.value = _state.value.goTo(screen)
+    }
+
+    private fun GameState.goTo(to: Screen, how: Nav = Nav.PUSH): GameState =
+        copy(screen = to, backStack = backStack.navigate(to, how))
+
+    /**
+     * System back and every on-screen back arrow. Pops the stack, so a player opened from the
+     * Leaderboard goes back to the Leaderboard. The round keeps its own rules: mid-round, the
+     * Play and between-holes screens ask before undoing a hole (they handle back themselves);
+     * on hole 1 back returns to the starting order; the results screen goes home.
+     */
+    fun back() {
+        val s = _state.value
+        when (s.screen) {
+            Screen.HOME -> return
+            Screen.ORDER_NEXT -> return
+            Screen.PLAY -> {
+                if (s.currentHole > 1) return
+                _state.value = if (Screen.ORDER in s.backStack) s.goTo(Screen.ORDER) else s.goTo(Screen.ORDER, Nav.REPLACE)
+                return
+            }
+            Screen.SUMMARY -> { _state.value = s.goTo(Screen.HOME); return }
+            else -> {
+                val stack = s.backStack.popped()
+                _state.value = s.copy(screen = stack.last(), backStack = stack)
+            }
+        }
     }
 
     fun setLanguage(lang: Lang) {
@@ -277,13 +306,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startNewCourse() {
         _state.value = _state.value.copy(
-            editingCourse = CourseData(id = CourseData.newId(), name = "", holes = (1..18).map { HoleData(it, 3, 100, 3) }),
-            screen = Screen.EDIT_COURSE
-        )
+            editingCourse = CourseData(id = CourseData.newId(), name = "", holes = (1..18).map { HoleData(it, 3, 100, 3) })
+        ).goTo(Screen.EDIT_COURSE)
     }
 
     fun editCourse(course: CourseData) {
-        _state.value = _state.value.copy(editingCourse = course, screen = Screen.EDIT_COURSE)
+        _state.value = _state.value.copy(editingCourse = course).goTo(Screen.EDIT_COURSE)
     }
 
     fun updateEditingCourseName(name: String) {
@@ -325,7 +353,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val existingIdx = courses.indexOfFirst { it.id == course.id }
         if (existingIdx >= 0) courses[existingIdx] = course else courses.add(course)
         repo.saveCourses(courses)
-        _state.value = _state.value.copy(courses = courses, editingCourse = null, screen = Screen.MANAGE_COURSES)
+        _state.value = _state.value.copy(courses = courses, editingCourse = null).goTo(Screen.MANAGE_COURSES)
         maybeSync()
     }
 
@@ -395,9 +423,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             predictions = emptyMap(),
             // Choosing to set up a new game dismisses any stale resume offer, so a
             // later "Resume" can't load an older round over the one being started.
-            resumable = null,
-            screen = Screen.GAME_MODE
-        )
+            resumable = null
+        ).goTo(Screen.GAME_MODE)
     }
 
     /** Record/clear a player's pre-round podium prediction (winner + last place). */
@@ -421,9 +448,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         _state.value = _state.value.copy(
             challengerMode = null, jokerHoles = emptyList(),
-            playingHoles = holes, halfRound = half,
-            screen = Screen.SETUP
-        )
+            playingHoles = holes, halfRound = half
+        ).goTo(Screen.SETUP)
     }
 
     fun chooseChallengerMode() {
@@ -439,9 +465,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val half = if (rolled == ChallengerMode.REVERSE_NINE) "reverse" else null
         _state.value = _state.value.copy(
             challengerMode = rolled, jokerHoles = jokers,
-            playingHoles = holes, halfRound = half,
-            screen = Screen.SETUP
-        )
+            playingHoles = holes, halfRound = half
+        ).goTo(Screen.SETUP)
     }
 
     fun rerollChallenger() {
@@ -488,9 +513,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         _state.value = s.copy(
             throwOrder = units,
-            scores = units.associateWith { emptyList() },
-            screen = Screen.ORDER
-        )
+            scores = units.associateWith { emptyList() }
+        ).goTo(Screen.ORDER)
     }
 
     /** Randomly partition players into teams of two ("A & B"), with one trio if odd. */
@@ -513,14 +537,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val par = s.playingHoles[0].par
         _state.value = s.copy(
             currentHole = 1,
-            holeScores = s.throwOrder.associateWith { par },
-            screen = Screen.PLAY
-        )
+            holeScores = s.throwOrder.associateWith { par }
+        ).goTo(Screen.PLAY)
         persistActiveGame()
     }
 
     fun continueToHole() {
-        _state.value = _state.value.copy(screen = Screen.PLAY)
+        _state.value = _state.value.goTo(Screen.PLAY, Nav.REPLACE)
     }
 
     fun goBackToHole() {
@@ -541,9 +564,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = s.copy(
             scores = revertedScores,
             currentHole = prevHole,
-            holeScores = prevHoleScores,
-            screen = Screen.PLAY
-        )
+            holeScores = prevHoleScores
+        ).goTo(Screen.PLAY, Nav.REPLACE)
         persistActiveGame()
     }
 
@@ -603,8 +625,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val updated = commitHistory(listOf(record) + s.gameHistory)
             repo.clearActiveGame() // round is safely persisted as a GameRecord now
             autoBackup() // rolling safety net after each completed game
-            _state.value = s.copy(scores = newScores, gameHistory = updated, finishedGameId = record.id,
-                screen = Screen.SUMMARY)
+            _state.value = s.copy(scores = newScores, gameHistory = updated, finishedGameId = record.id).goTo(Screen.SUMMARY, Nav.RESET)
             maybeSync() // share the finished round with the group (best-effort)
             return
         }
@@ -615,23 +636,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val nextHole = s.currentHole + 1
         _state.value = s.copy(
             scores = newScores, throwOrder = sorted, currentHole = nextHole,
-            holeScores = sorted.associateWith { ph[nextHole - 1].par },
-            screen = Screen.ORDER_NEXT
-        )
+            holeScores = sorted.associateWith { ph[nextHole - 1].par }
+        ).goTo(Screen.ORDER_NEXT, Nav.REPLACE)
         persistActiveGame()
     }
 
     fun newGame() {
         repo.clearActiveGame()
         _state.value = _state.value.copy(
-            screen = Screen.HOME, activeCourse = null, players = emptyList(),
+            activeCourse = null, players = emptyList(),
             throwOrder = emptyList(), scores = emptyMap(), holeScores = emptyMap(),
             currentHole = 1, selectedGame = null, editingCourse = null,
             challengerMode = null, jokerHoles = emptyList(),
             playingHoles = emptyList(), halfRound = null,
             selectedPlayer = null, statsCourseId = null, h2hOpponent = null,
             resumable = null, predictions = emptyMap(), finishedGameId = null
-        )
+        ).goTo(Screen.HOME)
     }
 
     // ── History ──────────────────────────────────────────────────────────
@@ -648,7 +668,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectGame(game: GameRecord) {
-        _state.value = _state.value.copy(selectedGame = game, screen = Screen.GAME_DETAIL)
+        _state.value = _state.value.copy(selectedGame = game).goTo(Screen.GAME_DETAIL)
     }
 
     /**
@@ -851,19 +871,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     // ── Detailed stats ─────────────────────────────────────────────────────
 
     fun selectPlayer(name: String) {
-        _state.value = _state.value.copy(selectedPlayer = name, screen = Screen.PLAYER_DETAIL)
+        _state.value = _state.value.copy(selectedPlayer = name).goTo(Screen.PLAYER_DETAIL)
     }
 
     fun openCourseStats(courseId: String) {
-        _state.value = _state.value.copy(statsCourseId = courseId, screen = Screen.COURSE_STATS)
+        _state.value = _state.value.copy(statsCourseId = courseId).goTo(Screen.COURSE_STATS)
     }
 
     fun openLeaderboard() {
-        _state.value = _state.value.copy(screen = Screen.LEADERBOARD)
+        _state.value = _state.value.goTo(Screen.LEADERBOARD)
     }
 
     fun openH2H(opponent: String) {
-        _state.value = _state.value.copy(h2hOpponent = opponent, screen = Screen.HEAD_TO_HEAD)
+        _state.value = _state.value.copy(h2hOpponent = opponent).goTo(Screen.HEAD_TO_HEAD)
     }
 
     fun getRivalries(player: String): List<RivalrySummary> = stats().getRivalries(player)
@@ -925,7 +945,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         maybeSync()
     }
 
-    fun openWrapped() { _state.value = _state.value.copy(screen = Screen.SEASON_WRAPPED) }
+    fun openWrapped() { _state.value = _state.value.goTo(Screen.SEASON_WRAPPED) }
 
     fun getSeasonWrapped(): List<WrapSlide> = stats().getSeasonWrapped()
 

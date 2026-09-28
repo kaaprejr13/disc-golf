@@ -98,10 +98,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun ManageCoursesScreen(vm: GameViewModel) {
     val state by vm.state.collectAsState()
-    val lang = state.lang
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.coursesTitle) },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.SETTINGS) }) {
+            navigationIcon = { IconButton(onClick = { vm.back() }) {
                 Icon(Icons.Filled.ArrowBack, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -140,12 +139,11 @@ fun ManageCoursesScreen(vm: GameViewModel) {
 fun EditCourseScreen(vm: GameViewModel) {
     val state by vm.state.collectAsState()
     val course = state.editingCourse ?: return
-    val lang = state.lang
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(
             title = { Text(if (course.name.isBlank()) S.newCourse else course.name) },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.MANAGE_COURSES) }) {
+            navigationIcon = { IconButton(onClick = { vm.back() }) {
                 Icon(Icons.Filled.ArrowBack, S.back) } },
             actions = { TextButton(onClick = { vm.saveCourse() }, enabled = course.name.isNotBlank()) {
                 Text(S.save, fontWeight = FontWeight.Bold) } },
@@ -277,11 +275,10 @@ fun ManagePlayersScreen(vm: GameViewModel) {
     var editText by remember { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
     val stats = remember(state.gameHistory) { vm.getPlayerStats() }
-    val lang = state.lang
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.playersTitle) },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.SETTINGS) }) {
+            navigationIcon = { IconButton(onClick = { vm.back() }) {
                 Icon(Icons.Filled.ArrowBack, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.padding(horizontal = 16.dp)) {

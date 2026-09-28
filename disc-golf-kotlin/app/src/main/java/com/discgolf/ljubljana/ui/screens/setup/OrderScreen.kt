@@ -101,7 +101,6 @@ fun OrderScreen(vm: GameViewModel, isNext: Boolean) {
     val course = state.activeCourse ?: return
     val rankings = remember(state.scores) { vm.getRankings() }
     val parSoFar = if (isNext) vm.parUpTo(state.currentHole - 1) else 0
-    val lang = state.lang
     var confirmBack by remember { mutableStateOf(false) }
     // Between holes, "back" means "fix the hole I just entered" — ask first, and never let the
     // system back gesture skip ahead to the next hole.

@@ -100,7 +100,6 @@ fun TrashScreen(vm: GameViewModel) {
     val state by vm.state.collectAsState()
     // Purged tombstones stay stored for the merge but must not be listed again.
     val sortedTrash = remember(state.trash) { vm.visibleTrash().sortedByDescending { it.deletedAt } }
-    val lang = state.lang
     var confirmEmpty by remember { mutableStateOf(false) }
     if (confirmEmpty) {
         DestructiveConfirmDialog(
@@ -113,7 +112,7 @@ fun TrashScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.trash) },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.SETTINGS) }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
             actions = {
                 if (sortedTrash.isNotEmpty()) {
                     TextButton(onClick = { confirmEmpty = true },

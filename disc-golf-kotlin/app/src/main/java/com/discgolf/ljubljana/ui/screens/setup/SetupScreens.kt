@@ -98,11 +98,10 @@ import kotlinx.coroutines.delay
 @Composable
 fun SelectCourseScreen(vm: GameViewModel) {
     val state by vm.state.collectAsState()
-    val lang = state.lang
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.chooseCourse) },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.HOME) }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (state.courses.isEmpty()) {
@@ -141,14 +140,13 @@ fun SelectCourseScreen(vm: GameViewModel) {
 fun GameModeScreen(vm: GameViewModel) {
     val state by vm.state.collectAsState()
     val course = state.activeCourse ?: return
-    val lang = state.lang
     val mid = course.totalHoles / 2
     val canSplit = course.totalHoles >= 4
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(
             title = { Text(S.gameMode) },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.SELECT_COURSE) }) {
+            navigationIcon = { IconButton(onClick = { vm.back() }) {
                 Icon(Icons.Filled.ArrowBack, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
         )
@@ -317,11 +315,10 @@ fun SetupScreen(vm: GameViewModel) {
     var nameInput by remember { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
     val stats = remember(state.gameHistory) { vm.getPlayerStats() }
-    val lang = state.lang
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(course.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.GAME_MODE) }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.padding(horizontal = 16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 12.dp)) {

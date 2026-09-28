@@ -163,7 +163,7 @@ fun SettingsScreen(vm: GameViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.HOME) }) {
+            navigationIcon = { IconButton(onClick = { vm.back() }) {
                 Icon(Icons.Filled.ArrowBack, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
 

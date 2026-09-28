@@ -105,7 +105,6 @@ fun HistoryScreen(vm: GameViewModel) {
             .groupingBy { it.courseId }.eachCount().maxByOrNull { it.value }?.key
         state.courses.find { it.id == id }
     }
-    val lang = state.lang
     var showClearConfirm by remember { mutableStateOf(false) }
 
     if (showClearConfirm) {
@@ -124,7 +123,7 @@ fun HistoryScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.historyStats) },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.HOME) }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {

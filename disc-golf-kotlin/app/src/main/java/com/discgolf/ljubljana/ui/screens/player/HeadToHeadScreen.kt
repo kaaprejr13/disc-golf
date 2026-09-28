@@ -105,7 +105,7 @@ fun HeadToHeadScreen(vm: GameViewModel) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text("$a ${S.vsName(b)}") },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.PLAYER_DETAIL) }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             // Record card

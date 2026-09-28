@@ -103,7 +103,6 @@ fun SummaryScreen(vm: GameViewModel) {
     val playPar = vm.playingTotalPar()
     val rankings = remember(state.scores, state.throwOrder) { vm.getRankings() }
     val emojis = listOf("🥇", "🥈", "🥉")
-    val lang = state.lang
     val context = LocalContext.current
     val sharePicture = remember { Picture() }
 

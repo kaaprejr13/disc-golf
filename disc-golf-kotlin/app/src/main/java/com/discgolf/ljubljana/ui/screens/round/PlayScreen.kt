@@ -161,7 +161,6 @@ fun PlayScreen(vm: GameViewModel) {
     if (ph.isEmpty()) return
     val hole = ph[state.currentHole - 1]
     val cumulPar = vm.parUpTo(state.currentHole - 1)
-    val lang = state.lang
     var pickerPlayer by remember { mutableStateOf<String?>(null) }
     var confirmSubmit by remember { mutableStateOf(false) }
     var confirmBack by remember { mutableStateOf(false) }
@@ -179,7 +178,7 @@ fun PlayScreen(vm: GameViewModel) {
             navigationIcon = {
                 IconButton(onClick = {
                     if (state.currentHole > 1) confirmBack = true
-                    else vm.navigateTo(Screen.ORDER)
+                    else vm.back()
                 }) { Icon(Icons.Filled.ArrowBack, S.back) }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))

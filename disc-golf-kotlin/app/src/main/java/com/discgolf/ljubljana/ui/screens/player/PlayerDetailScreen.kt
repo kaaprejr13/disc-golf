@@ -130,7 +130,7 @@ fun PlayerDetailScreen(vm: GameViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.HISTORY) }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
 
         if (detail.rounds.isEmpty()) {

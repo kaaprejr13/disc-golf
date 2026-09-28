@@ -191,7 +191,7 @@ fun LeaderboardScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text(S.leaderboard) },
-            navigationIcon = { IconButton(onClick = { vm.navigateTo(Screen.HOME) }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.padding(horizontal = 16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
