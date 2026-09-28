@@ -474,14 +474,15 @@ class StatsEngine(
     }
 
     /** The title belt between [a] and [b]: held by the winner of the most recent
-     *  decisive meeting, with [Belt.defenses] = consecutive recent wins by that holder. */
+     *  decisive meeting, with [Belt.defenses] = consecutive recent wins by that holder.
+     *  A tied meeting is no result: the belt stays put and the streak carries on past it. */
     fun getBelt(a: String, b: String): Belt? {
         val h2h = getHeadToHead(a, b)
         val decisive = h2h.meetings.firstOrNull { it.aTotal != it.bTotal } ?: return null
         val holder = if (decisive.aTotal < decisive.bTotal) a else b
         var def = 0
         for (m in h2h.meetings) { // newest first
-            val w = when { m.aTotal < m.bTotal -> a; m.bTotal < m.aTotal -> b; else -> null }
+            val w = when { m.aTotal < m.bTotal -> a; m.bTotal < m.aTotal -> b; else -> continue }
             if (w == holder) def++ else break
         }
         return Belt(holder, if (holder == a) b else a, def)
@@ -513,19 +514,21 @@ class StatsEngine(
         return out.sortedByDescending { it.beers }
     }
 
-    /** Season "oracle" accuracy from podium predictions across all rounds. */
+    /** Season "oracle" accuracy from podium predictions across all rounds. When players tie
+     *  for first (or last), naming any one of them is a correct call. */
     fun getOracleStandings(): List<OracleStanding> {
         val map = linkedMapOf<String, IntArray>() // [calls, correct]
         history.filter { it.isCounted }.forEach { g ->
             val preds = g.social?.predictions ?: return@forEach
             if (preds.isEmpty()) return@forEach
-            val ranked = g.players.sortedBy { it.total }
-            if (ranked.size < 2) return@forEach
-            val winner = ranked.first().name; val loser = ranked.last().name
+            if (g.players.size < 2) return@forEach
+            val best = g.players.minOf { it.total }; val worst = g.players.maxOf { it.total }
+            val winners = g.players.filter { it.total == best }.map { it.name }.toSet()
+            val losers = g.players.filter { it.total == worst }.map { it.name }.toSet()
             preds.forEach { (predictor, pick) ->
                 val a = map.getOrPut(predictor) { IntArray(2) }
-                if (pick.winner.isNotBlank()) { a[0]++; if (pick.winner == winner) a[1]++ }
-                if (pick.loser.isNotBlank()) { a[0]++; if (pick.loser == loser) a[1]++ }
+                if (pick.winner.isNotBlank()) { a[0]++; if (pick.winner in winners) a[1]++ }
+                if (pick.loser.isNotBlank()) { a[0]++; if (pick.loser in losers) a[1]++ }
             }
         }
         return map.map { (n, a) -> OracleStanding(n, a[0], a[1]) }
@@ -541,19 +544,24 @@ class StatsEngine(
         return counts.map { (n, c) -> MvpCount(n, c) }.sortedByDescending { it.votes }
     }
 
-    /** Swipeable season "Wrapped" recap built from full normal rounds (all-time). */
-    fun getSeasonWrapped(): List<WrapSlide> {
-        val games = history.filter { it.isCounted }
+    /** The "Wrapped" recap of the season in progress (the calendar year of [now]). */
+    fun getSeasonWrapped(): List<WrapSlide> = getSeasonWrapped(Season.of(now))
+
+    /** Swipeable "Wrapped" recap of one [season], every slide built from that season's
+     *  counted rounds only. Empty if the season has none. */
+    fun getSeasonWrapped(season: Season): List<WrapSlide> {
+        val games = history.filter { it.isCounted && season.contains(it.id) }
         if (games.isEmpty()) return emptyList()
         fun fmtRel(r: Int) = if (r == 0) "E" else if (r > 0) "+$r" else "$r"
         val slides = mutableListOf<WrapSlide>()
         val totalThrows = games.sumOf { g -> g.players.sumOf { it.total } }
-        slides.add(WrapSlide("🥏", S.wrapIntro, S.roundsValue(games.size), S.wrapThrows(totalThrows)))
+        slides.add(WrapSlide("🥏", SeasonStrings.wrapIntro(season.year),
+            SeasonStrings.rounds(games.size), SeasonStrings.throwsTotal(totalThrows)))
 
         val byRounds = linkedMapOf<String, Int>()
         games.forEach { it.players.forEach { p -> byRounds[p.name] = (byRounds[p.name] ?: 0) + 1 } }
         byRounds.maxByOrNull { it.value }?.let {
-            slides.add(WrapSlide("🏃", S.wrapMostActive, it.key, S.wrapRoundsSub(it.value)))
+            slides.add(WrapSlide("🏃", S.wrapMostActive, it.key, SeasonStrings.acrossRounds(it.value)))
         }
         val allCards = games.flatMap { g -> g.players.map { g to it } }
         // Totals only compare on one course: the lowest round comes from the most-played one.
@@ -564,15 +572,28 @@ class StatsEngine(
         allCards.maxByOrNull { it.second.rating.overall }?.let { (g, p) ->
             slides.add(WrapSlide("⭐", S.recBestDgr, "%.2f".format(p.rating.overall), "${p.name} · ${g.date}"))
         }
-        getLeaderboard(SeasonRange.ALL).maxByOrNull { it.points }?.let {
-            slides.add(WrapSlide("👑", S.wrapChampion, it.name, "${it.points} ${S.points} · ${it.wins} ${S.wins}"))
+        // The fair table's leader (qualified players first, shared places split exactly).
+        getSeasonTable(season).leader?.let {
+            slides.add(WrapSlide("👑", S.wrapChampion, it.name, SeasonStrings.pointsAndWins(it.halfPoints, it.wins)))
         }
-        getMvpTally().firstOrNull()?.let {
-            slides.add(WrapSlide("🌟", S.wrapMvp, it.name, "${it.votes} ${S.votesLabel}"))
+        val votes = linkedMapOf<String, Int>()
+        games.forEach { g -> g.social?.mvpVotes?.forEach { name -> votes[name] = (votes[name] ?: 0) + 1 } }
+        votes.maxByOrNull { it.value }?.let {
+            slides.add(WrapSlide("🌟", S.wrapMvp, it.key, SeasonStrings.votes(it.value)))
         }
         slides.add(WrapSlide("🎉", S.wrapOutro, S.discGolf, ""))
         return slides
     }
+
+    /** Seasons with counted rounds, newest first (see [seasonsIn]). */
+    fun getSeasons(): List<Season> = seasonsIn(history)
+
+    /** The fair table for [season] as of [now] (see [seasonTable]). */
+    fun getSeasonTable(season: Season = Season.of(now), minRounds: Int = 3): SeasonTable =
+        seasonTable(history, season, now, minRounds)
+
+    /** Champions of every finished season, newest first (see [hallOfChampions]). */
+    fun getHallOfChampions(minRounds: Int = 3): List<Champion> = hallOfChampions(history, now, minRounds)
 
     /** The lowest full-normal total ever shot on a course (the "ghost" to chase). */
     fun getCourseBestTotal(courseId: String): Int? =
