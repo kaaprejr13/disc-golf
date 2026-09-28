@@ -1,6 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!--
+        Window theme under Compose. Its background is the app ground, so the frames before the
+        first composition (and any gap while the window resizes) match the screens instead of
+        flashing the platform default. values-night swaps in a dark parent and the dark ground.
+
+        Bar icons follow the same rule as DiscGolfTheme: dark icons on a light ground. Compose
+        re-applies it per scheme; this only covers the moments before it runs.
+    -->
     <style name="Theme.DiscGolf" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/dg_ground</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <!--
+        Launch theme (MainActivity): the dragon wing on its green circle, centred on the app
+        ground. installSplashScreen() switches to Theme.DiscGolf once the app is ready. The
+        IconBackground parent is the variant that honours windowSplashScreenIconBackgroundColor
+        (plain Theme.SplashScreen ignores it). dg_ground resolves per night mode, which
+        GameViewModel keeps in step with the in-app theme on Android 12+.
+    -->
+    <style name="Base.Theme.DiscGolf.Starting" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/dg_ground</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/dg_fairway</item>
+        <item name="postSplashScreenTheme">@style/Theme.DiscGolf</item>
+    </style>
+
+    <style name="Theme.DiscGolf.Starting" parent="Base.Theme.DiscGolf.Starting">
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>
