@@ -203,7 +203,9 @@ class GameRepository private constructor(context: Context) {
     // ── Theme ─────────────────────────────────────────────────────────────
     fun loadThemePref(): ThemePref {
         val code = prefs.getString("theme_pref", ThemePref.SYSTEM.name) ?: ThemePref.SYSTEM.name
-        return try { ThemePref.valueOf(code) } catch (e: Exception) { ThemePref.SYSTEM }
+        val pref = try { ThemePref.valueOf(code) } catch (e: Exception) { ThemePref.SYSTEM }
+        // Dynamic (wallpaper colours) was retired with the redesign; it now means System.
+        return if (pref == ThemePref.DYNAMIC) ThemePref.SYSTEM else pref
     }
 
     fun saveThemePref(pref: ThemePref) {

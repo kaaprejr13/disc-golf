@@ -215,9 +215,9 @@ enum class Screen {
 }
 
 /**
- * App colour theme. SYSTEM follows the OS light/dark setting using the brand palette;
- * HIGH_CONTRAST is a pure-black, high-luminance scheme tuned for bright-sunlight legibility;
- * DYNAMIC opts back into Android 12+ wallpaper colours (the pre-upgrade default).
+ * App colour theme. SYSTEM follows the OS light/dark setting (Daylight / Neon pitch); LIGHT and
+ * DARK force one; HIGH_CONTRAST is "Sun", pure black for bright sunlight. DYNAMIC (wallpaper
+ * colours) is retired and reads as SYSTEM; the name stays so stored settings still parse.
  */
 enum class ThemePref { SYSTEM, LIGHT, DARK, HIGH_CONTRAST, DYNAMIC }
 

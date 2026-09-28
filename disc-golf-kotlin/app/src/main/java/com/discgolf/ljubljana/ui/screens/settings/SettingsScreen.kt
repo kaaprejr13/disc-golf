@@ -198,13 +198,12 @@ fun SettingsScreen(vm: GameViewModel) {
                     Text(S.themeDesc, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
-                    val themeOptions = buildList {
-                        add(ThemePref.SYSTEM to S.themeSystem)
-                        add(ThemePref.LIGHT to S.themeLight)
-                        add(ThemePref.DARK to S.themeDark)
-                        add(ThemePref.HIGH_CONTRAST to S.themeSun)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(ThemePref.DYNAMIC to S.themeDynamic)
-                    }
+                    val themeOptions = listOf(
+                        ThemePref.SYSTEM to S.themeSystem,
+                        ThemePref.LIGHT to S.themeLight,
+                        ThemePref.DARK to S.themeDark,
+                        ThemePref.HIGH_CONTRAST to S.themeSun,
+                    )
                     Row(Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         themeOptions.forEach { (pref, label) ->

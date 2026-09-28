@@ -205,6 +205,7 @@ fun MiniStat(label: String, value: String, color: Color, modifier: Modifier = Mo
     }
 }
 
+@Composable @ReadOnlyComposable
 fun tierColor(t: AchTier): Color = when (t) {
     AchTier.BRONZE -> BronzeMedal
     AchTier.SILVER -> SilverMedal
