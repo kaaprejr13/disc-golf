@@ -19,7 +19,19 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.discgolf.ljubljana.data.Screen
-import com.discgolf.ljubljana.ui.*
+import com.discgolf.ljubljana.ui.charts.*
+import com.discgolf.ljubljana.ui.components.*
+import com.discgolf.ljubljana.ui.screens.course.*
+import com.discgolf.ljubljana.ui.screens.history.*
+import com.discgolf.ljubljana.ui.screens.home.*
+import com.discgolf.ljubljana.ui.screens.leaderboard.*
+import com.discgolf.ljubljana.ui.screens.player.*
+import com.discgolf.ljubljana.ui.screens.round.*
+import com.discgolf.ljubljana.ui.screens.settings.*
+import com.discgolf.ljubljana.ui.screens.setup.*
+import com.discgolf.ljubljana.ui.screens.summary.*
+import com.discgolf.ljubljana.ui.theme.*
+import com.discgolf.ljubljana.util.*
 import com.discgolf.ljubljana.viewmodel.GameViewModel
 import kotlinx.coroutines.delay
 

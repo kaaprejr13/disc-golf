@@ -1,4 +1,4 @@
-package com.discgolf.ljubljana.ui
+package com.discgolf.ljubljana.ui.components
 
 import android.content.Context
 import android.content.Intent
@@ -15,6 +15,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.discgolf.ljubljana.data.S
+import com.discgolf.ljubljana.ui.charts.*
+import com.discgolf.ljubljana.ui.screens.course.*
+import com.discgolf.ljubljana.ui.screens.history.*
+import com.discgolf.ljubljana.ui.screens.home.*
+import com.discgolf.ljubljana.ui.screens.leaderboard.*
+import com.discgolf.ljubljana.ui.screens.player.*
+import com.discgolf.ljubljana.ui.screens.round.*
+import com.discgolf.ljubljana.ui.screens.settings.*
+import com.discgolf.ljubljana.ui.screens.setup.*
+import com.discgolf.ljubljana.ui.screens.summary.*
+import com.discgolf.ljubljana.ui.theme.*
+import com.discgolf.ljubljana.util.*
 import java.io.File
 
 // Confirmations and notices added in v1.2. Kept out of Screens.kt so the redesign can move

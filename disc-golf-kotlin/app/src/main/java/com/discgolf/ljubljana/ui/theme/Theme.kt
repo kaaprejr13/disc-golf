@@ -1,4 +1,4 @@
-package com.discgolf.ljubljana.ui
+package com.discgolf.ljubljana.ui.theme
 
 import android.app.Activity
 import android.os.Build
