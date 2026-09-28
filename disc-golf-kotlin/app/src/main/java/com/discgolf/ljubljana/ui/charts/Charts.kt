@@ -156,7 +156,7 @@ fun DgrTrendChart(values: List<Float>, modifier: Modifier = Modifier) {
             val v = minV + range * (t / ticks.toFloat())
             val y = py(v)
             drawLine(gridColor, Offset(leftPad, y), Offset(leftPad + chartW, y), strokeWidth = 1.5f)
-            val lr = tm.measure("%.2f".format(v), labelStyle)
+            val lr = tm.measure(Fmt.dgr(v), labelStyle)
             drawText(lr, topLeft = Offset((leftPad - 5f - lr.size.width).coerceAtLeast(0f), y - lr.size.height / 2f))
         }
         // 1.00 baseline (the "average" line), dashed + labelled
@@ -188,12 +188,12 @@ fun DgrTrendChart(values: List<Float>, modifier: Modifier = Modifier) {
             drawCircle(c, radius = 5f, center = Offset(px(i), py(values[i])))
         }
         // Value labels on best (above) and worst (below)
-        val bestL = tm.measure("%.2f".format(hi), TextStyle(fontSize = 9.sp, color = pointGood, fontWeight = FontWeight.Bold))
+        val bestL = tm.measure(Fmt.dgr(hi), TextStyle(fontSize = 9.sp, color = pointGood, fontWeight = FontWeight.Bold))
         drawText(bestL, topLeft = Offset(
             (px(maxIdx) - bestL.size.width / 2f).coerceIn(leftPad, (leftPad + chartW - bestL.size.width).coerceAtLeast(leftPad)),
             (py(hi) - bestL.size.height - 8f).coerceAtLeast(0f)))
         if (minIdx != maxIdx) {
-            val worstL = tm.measure("%.2f".format(lo), TextStyle(fontSize = 9.sp, color = pointBad, fontWeight = FontWeight.Bold))
+            val worstL = tm.measure(Fmt.dgr(lo), TextStyle(fontSize = 9.sp, color = pointBad, fontWeight = FontWeight.Bold))
             drawText(worstL, topLeft = Offset(
                 (px(minIdx) - worstL.size.width / 2f).coerceIn(leftPad, (leftPad + chartW - worstL.size.width).coerceAtLeast(leftPad)),
                 (py(lo) + 8f).coerceAtMost((size.height - worstL.size.height).coerceAtLeast(0f))))
@@ -262,7 +262,7 @@ fun DistributionPie(dist: ScoreDistribution) {
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("$total", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(S.holes, style = MaterialTheme.typography.labelSmall,
+                Text(S.holesNoun(total), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -276,7 +276,7 @@ fun DistributionPie(dist: ScoreDistribution) {
                         Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f),
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("$count", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                        Text(" · ${Math.round(count * 100f / total)}%", style = MaterialTheme.typography.bodySmall,
+                        Text(" · ${Fmt.percent(count / total.toFloat())}", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

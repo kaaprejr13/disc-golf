@@ -146,7 +146,7 @@ fun SummaryScreen(vm: GameViewModel) {
                             Text("🏆", fontSize = 48.sp); Spacer(Modifier.height(4.dp))
                             Text(winner, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer)
-                            Text("$wt ${S.throws} · ${formatRelPar(wr)}", style = MaterialTheme.typography.titleMedium,
+                            Text("${S.throws(wt)} · ${formatRelPar(wr)}", style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
                         }
                     }
@@ -176,7 +176,7 @@ fun SummaryScreen(vm: GameViewModel) {
                         headlineContent = { Text(p, fontWeight = FontWeight.SemiBold) },
                         supportingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("$total ${S.throws}"); RelParChip(rel)
+                                Text(S.throws(total)); RelParChip(rel)
                             }
                         },
                         leadingContent = {
@@ -231,7 +231,7 @@ fun SummaryScreen(vm: GameViewModel) {
             // ── Shareable result card (captured to PNG) ──
             Spacer(Modifier.height(16.dp))
             val shareRows = rankings.map { Triple(it, vm.totalScore(it), vm.totalScore(it) - playPar) }
-            val shareDate = vm.finishedGame()?.date ?: ""
+            val shareDate = vm.finishedGame()?.let { Fmt.roundDate(it) } ?: ""
             Box(Modifier.drawWithCache {
                 val w = size.width.toInt(); val h = size.height.toInt()
                 onDrawWithContent {

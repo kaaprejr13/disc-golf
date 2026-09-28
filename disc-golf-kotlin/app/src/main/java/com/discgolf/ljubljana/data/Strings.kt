@@ -1,5 +1,7 @@
 package com.discgolf.ljubljana.data
 
+import kotlin.math.abs
+
 enum class Lang { EN, SI }
 
 object S {
@@ -49,7 +51,9 @@ object S {
     val clearGoal get() = tr("Clear", "Počisti")
     val goalRoundsTarget get() = tr("Rounds this season", "Krogov v sezoni")
     val goalReached get() = tr("Goal reached! 🎉", "Cilj dosežen! 🎉")
-    fun goalProgress(current: Int, target: Int) = tr("$current of $target rounds", "$current od $target krogov")
+    /** "3 of 10 rounds" / "3 od 10 krogov": the noun follows the target, genitive after "od". */
+    fun goalProgress(current: Int, target: Int) =
+        "$current ${tr("of", "od")} $target ${plural(target, "round", "rounds", "kroga", "krogov", "krogov", "krogov")}"
 
     // ── Reminders ────────────────────────────────────────────────────────
     val reminders get() = tr("Reminders", "Opomniki")
@@ -128,9 +132,9 @@ object S {
     )
     val syncNever get() = tr("never synced yet", "še ni sinhronizirano")
     val syncJustNow get() = tr("just now", "pravkar")
-    fun syncMinutesAgo(n: Int) = tr("${n}m ago", "pred ${n} min")
-    fun syncHoursAgo(n: Int) = tr("${n}h ago", "pred ${n} h")
-    fun syncDaysAgo(n: Int) = tr("${n}d ago", "pred ${n} dnevi")
+    fun syncMinutesAgo(n: Int) = minutesAgo(n.toLong())
+    fun syncHoursAgo(n: Int) = hoursAgo(n.toLong())
+    fun syncDaysAgo(n: Int) = daysAgo(n.toLong())
     fun syncLastLine(rel: String) = tr("last synced $rel", "nazadnje sinhronizirano $rel")
     val clearHistoryConfirm get() = tr(
         "Delete all saved games on this device? They move to Trash and can be restored.",
@@ -250,10 +254,10 @@ object S {
     val game get() = tr("Game", "Igra")
     val course get() = tr("Course", "Igrišče")
     val justNow get() = tr("Just now", "Pravkar")
-    fun mAgo(m: Long) = tr("${m}m ago", "pred ${m}m")
-    fun hAgo(h: Long) = tr("${h}h ago", "pred ${h}h")
-    fun dAgo(d: Long) = tr("${d}d ago", "pred ${d}d")
-    fun moAgo(mo: Long) = tr("${mo}mo ago", "pred ${mo}mes")
+    fun mAgo(m: Long) = minutesAgo(m)
+    fun hAgo(h: Long) = hoursAgo(h)
+    fun dAgo(d: Long) = daysAgo(d)
+    fun moAgo(mo: Long) = monthsAgo(mo)
 
     // ── Select Course ────────────────────────────────────────────────────
     val chooseCourse get() = tr("Choose a Course", "Izberi igrišče")
@@ -268,7 +272,7 @@ object S {
     val startingOrder get() = tr("Starting Order", "Začetni vrstni red")
     fun basedOnHole(h: Int) = tr("Based on Hole $h scores", "Na podlagi rezultatov luknje $h")
     val tee get() = tr("Tee", "Tee")
-    fun standingsAfter(h: Int) = tr("Standings after Hole $h", "Razvrstitev po luknjo $h")
+    fun standingsAfter(h: Int) = tr("Standings after Hole $h", "Razvrstitev po luknji $h")
     fun playHole(h: Int) = tr("Play Hole $h", "Igraj luknjo $h")
     val startGame get() = tr("Start Game", "Začni igro")
 
@@ -360,7 +364,8 @@ object S {
     val ratedDifficulty get() = tr("Rated", "Ocenjena")
     val actualDifficulty get() = tr("Plays to", "Dejansko")
     val acesLabel get() = tr("Aces", "Asi")
-    fun overParRounds(n: Int) = tr("from $n rounds", "iz $n krogov")
+    fun overParRounds(n: Int) =
+        "${tr("from", "iz")} $n ${plural(n, "round", "rounds", "kroga", "krogov", "krogov", "krogov")}"
 
     // ── Score names ──────────────────────────────────────────────────────
     val albatross get() = tr("Albatross!", "Albatros!")
@@ -374,10 +379,10 @@ object S {
     val efficiency get() = tr("Efficiency", "Učinkovitost")
     val clutch get() = tr("Clutch", "Clutch")
     val consistency get() = tr("Consistency", "Doslednost")
-    val effDesc get() = tr("60% · Weighted by difficulty", "60% · Uteženo po težavnosti")
-    val clutchDesc get() = tr("30% · Hard holes (★★★★+)", "30% · Težke luknje (★★★★+)")
-    val consDesc get() = tr("10% · Low variance bonus", "10% · Bonus za doslednost")
-    val ratingExplain get() = tr("1.00 = average round · Higher = better", "1.00 = povprečen krog · Višje = boljše")
+    val effDesc get() = tr("60% · Weighted by difficulty", "60\u00A0% · Uteženo po težavnosti")
+    val clutchDesc get() = tr("30% · Hard holes (★★★★+)", "30\u00A0% · Težke luknje (★★★★+)")
+    val consDesc get() = tr("10% · Low variance bonus", "10\u00A0% · Bonus za doslednost")
+    val ratingExplain get() = tr("1.00 = average round · Higher = better", "1,00 = povprečen krog · Višje = boljše")
     val form get() = tr("Form", "Forma")
 
     // ── Reliability & QoL (Wave 2) ─────────────────────────────────────────
@@ -424,24 +429,29 @@ object S {
             dgr >= 0.95f -> tr("just below", "tik pod")
             else -> tr("below", "pod")
         }
-        return tr("Rated %.2f — %s the group average.".format(dgr, w),
-                  "Ocena %.2f — %s skupinskega povprečja.".format(dgr, w))
+        val r = Fmt.dgr(dgr)
+        return tr("Rated $r — $w the group average.", "Ocena $r — $w skupinskega povprečja.")
     }
-    fun coachBestHole(n: Int, vsPar: Float) =
-        tr("Hole %d is your playground (%.1f vs par).".format(n, vsPar),
-           "Luknja %d je tvoje igrišče (%.1f proti par).".format(n, vsPar))
-    fun coachWorstHole(n: Int, vsPar: Float) =
-        tr("Hole %d is your kryptonite — about %+.1f a round.".format(n, vsPar),
-           "Luknja %d je tvoj kriptonit — okoli %+.1f na krog.".format(n, vsPar))
-    fun coachParWeak(par: Int, vsPar: Float) =
-        tr("You bleed most on the par-%d holes (%+.1f avg).".format(par, vsPar),
-           "Največ izgubiš na par-%d luknjah (%+.1f povp.).".format(par, vsPar))
-    fun coachFade(frontAvg: Float, backAvg: Float) =
-        tr("You fade late — back 9 %+.1f vs front 9 %+.1f.".format(backAvg, frontAvg),
-           "Pešaš proti koncu — zadnjih 9 %+.1f proti prvih 9 %+.1f.".format(backAvg, frontAvg))
-    fun coachCharge(frontAvg: Float, backAvg: Float) =
-        tr("Strong finisher — back 9 %+.1f vs front 9 %+.1f.".format(backAvg, frontAvg),
-           "Močan zaključek — zadnjih 9 %+.1f proti prvih 9 %+.1f.".format(backAvg, frontAvg))
+    fun coachBestHole(n: Int, vsPar: Float): String {
+        val v = Fmt.signed(vsPar, 1)
+        return tr("Hole $n is your playground ($v vs par).", "Luknja $n je tvoje igrišče ($v proti par).")
+    }
+    fun coachWorstHole(n: Int, vsPar: Float): String {
+        val v = Fmt.signed(vsPar, 1)
+        return tr("Hole $n is your kryptonite — about $v a round.", "Luknja $n je tvoj kriptonit — okoli $v na krog.")
+    }
+    fun coachParWeak(par: Int, vsPar: Float): String {
+        val v = Fmt.signed(vsPar, 1)
+        return tr("You bleed most on the par-$par holes ($v avg).", "Največ izgubiš na par-$par luknjah ($v povp.).")
+    }
+    fun coachFade(frontAvg: Float, backAvg: Float): String {
+        val b = Fmt.signed(backAvg, 1); val f = Fmt.signed(frontAvg, 1)
+        return tr("You fade late — back 9 $b vs front 9 $f.", "Pešaš proti koncu — zadnjih 9 $b proti prvih 9 $f.")
+    }
+    fun coachCharge(frontAvg: Float, backAvg: Float): String {
+        val b = Fmt.signed(backAvg, 1); val f = Fmt.signed(frontAvg, 1)
+        return tr("Strong finisher — back 9 $b vs front 9 $f.", "Močan zaključek — zadnjih 9 $b proti prvih 9 $f.")
+    }
     fun coachFormUp() = tr("Trending up — recent rounds beat your average.", "V vzponu — zadnji krogi nad povprečjem.")
     fun coachFormDown() = tr("In a slump — recent rounds below your average.", "V krizi — zadnji krogi pod povprečjem.")
     fun coachVolatile() = tr("Streaky — big swings between rounds.", "Nihajoč — velika nihanja med krogi.")
@@ -509,13 +519,79 @@ object S {
     val wrapOutro get() = tr("See you next round!", "Se vidimo naslednjič!")
     val wrapIntro get() = tr("Your Season", "Tvoja sezona")
     val ghostRecord get() = tr("vs record pace", "proti rekordu")
-    fun wrapThrows(n: Int) = tr("$n throws flung in total", "skupno $n vrženih metov")
-    fun wrapRoundsSub(n: Int) = tr("across $n rounds", "v $n krogih")
-    fun roundsValue(n: Int) = tr("$n rounds", "$n krogov")
+    fun wrapThrows(n: Int) = tr(
+        "$n ${enForm(n, "throw", "throws")} flung in total",
+        "skupno $n ${slForm(n, "vržen met", "vržena meta", "vrženi meti", "vrženih metov")}"
+    )
+    /** "across 3 rounds": Slovene uses the locative, which only differs for the singular. */
+    fun wrapRoundsSub(n: Int) = tr(
+        "across $n ${enForm(n, "round", "rounds")}",
+        "v $n ${slForm(n, "krogu", "krogih", "krogih", "krogih")}"
+    )
+    fun roundsValue(n: Int) = rounds(n)
 
     // ── Misc ─────────────────────────────────────────────────────────────
     val back get() = tr("Back", "Nazaj")
     val add get() = tr("Add", "Dodaj")
+
+    // ── Counts ───────────────────────────────────────────────────────────
+    // A number is never glued to one fixed word: English has 1 / many, Slovene has four forms
+    // (1 krog, 2 kroga, 3 krogi, 5 krogov). The bare nouns above (courses, players, holes...)
+    // stay for labels; anything that sits next to a count goes through these.
+    fun courses(n: Int) = count(n, "course", "courses", "igrišče", "igrišči", "igrišča", "igrišč")
+    fun players(n: Int) = count(n, "player", "players", "igralec", "igralca", "igralci", "igralcev")
+    fun items(n: Int) = count(n, "item", "items", "element", "elementa", "elementi", "elementov")
+    fun itemsInTrash(n: Int) = "${items(n)} ${tr("in trash", "v košu")}"
+    fun holes(n: Int) = count(n, "hole", "holes", "luknja", "luknji", "luknje", "lukenj")
+    /** The word alone, for a count shown large above its unit. */
+    fun holesNoun(n: Int) = plural(n, "hole", "holes", "luknja", "luknji", "luknje", "lukenj")
+    fun games(n: Int) = count(n, "game", "games", "igra", "igri", "igre", "iger")
+    fun rounds(n: Int) = count(n, "round", "rounds", "krog", "kroga", "krogi", "krogov")
+    fun throws(n: Int) = count(n, "throw", "throws", "met", "meta", "meti", "metov")
+    fun wins(n: Int) = count(n, "win", "wins", "zmaga", "zmagi", "zmage", "zmag")
+    fun points(n: Int) = count(n, "point", "points", "točka", "točki", "točke", "točk")
+    fun votes(n: Int) = count(n, "vote", "votes", "glas", "glasova", "glasovi", "glasov")
+
+    // ── Relative time ────────────────────────────────────────────────────
+    // Slovene "pred" takes the instrumental: pred 1 dnem, pred 2 dnevoma, pred 3 / 5 dnevi.
+    // Minutes and hours stay abbreviated ("pred 5 min", "pred 2 h"), which never decline.
+    fun minutesAgo(n: Long) = ago(n, "min")
+    fun hoursAgo(n: Long) = ago(n, "h")
+    fun daysAgo(n: Long) = ago(n, plural(n, "day", "days", "dnem", "dnevoma", "dnevi", "dnevi"))
+    fun monthsAgo(n: Long) = ago(n, plural(n, "month", "months", "mesecem", "mesecema", "meseci", "meseci"))
+    fun yearsAgo(n: Long) = ago(n, plural(n, "year", "years", "letom", "letoma", "leti", "leti"))
+    private fun ago(n: Long, word: String) = tr("$n $word ago", "pred $n $word")
+
+    /**
+     * The word form for a count of [n] in the app language, without the number, so the caller
+     * places it ("pred 3 dnevi", "3 od 10 krogov"). English: [en1] for exactly one, else [enN].
+     * Slovene by n mod 100: 1 → [si1] (1, 101), 2 → [si2], 3–4 → [si34], anything else
+     * (0, 5–100, 111) → [siN].
+     */
+    fun plural(n: Int, en1: String, enN: String, si1: String, si2: String, si34: String, siN: String): String =
+        plural(n.toLong(), en1, enN, si1, si2, si34, siN)
+
+    fun plural(n: Long, en1: String, enN: String, si1: String, si2: String, si34: String, siN: String): String =
+        when (lang) {
+            Lang.EN -> enForm(n, en1, enN)
+            Lang.SI -> slForm(n, si1, si2, si34, siN)
+        }
+
+    private fun count(n: Int, en1: String, enN: String, si1: String, si2: String, si34: String, siN: String) =
+        "$n ${plural(n, en1, enN, si1, si2, si34, siN)}"
+
+    private fun enForm(n: Long, one: String, many: String) = if (n == 1L) one else many
+    private fun enForm(n: Int, one: String, many: String) = enForm(n.toLong(), one, many)
+
+    private fun slForm(n: Long, one: String, two: String, few: String, other: String) =
+        when (abs(n) % 100L) {
+            1L -> one
+            2L -> two
+            3L, 4L -> few
+            else -> other
+        }
+    private fun slForm(n: Int, one: String, two: String, few: String, other: String) =
+        slForm(n.toLong(), one, two, few, other)
 
     private fun tr(en: String, si: String): String = when (lang) {
         Lang.EN -> en

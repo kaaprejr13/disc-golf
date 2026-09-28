@@ -141,10 +141,10 @@ fun CourseStatsScreen(vm: GameViewModel) {
                             Spacer(Modifier.height(12.dp))
                             Row(Modifier.fillMaxWidth()) {
                                 StatItem("${S.hardest} #${hardest.hole.number}",
-                                    "+%.1f".format(hardest.avgVsPar), Modifier.weight(1f),
+                                    Fmt.signed(hardest.avgVsPar, 1), Modifier.weight(1f),
                                     valueColor = ScoreDoublePlus)
                                 StatItem("${S.easiest} #${easiest.hole.number}",
-                                    (if (easiest.avgVsPar >= 0) "+%.1f" else "%.1f").format(easiest.avgVsPar),
+                                    Fmt.signed(easiest.avgVsPar, 1),
                                     Modifier.weight(1f), valueColor = ScoreBirdie)
                             }
                         }
@@ -183,12 +183,12 @@ fun HoleStatCard(hs: CourseHoleStat) {
                     Text(difficultyStars(hs.hole.difficulty), fontSize = 12.sp, color = ScoreBogey)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("%.2f".format(hs.avgScore), style = MaterialTheme.typography.titleMedium,
+                    Text(Fmt.decimal(hs.avgScore, 2), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold)
                     val rel = hs.avgVsPar
                     val relColor = relParColor(if (rel > 0) 1 else if (rel < 0) -1 else 0)
                     Surface(shape = RoundedCornerShape(8.dp), color = relColor.copy(alpha = 0.15f)) {
-                        Text((if (rel >= 0) "+%.1f" else "%.1f").format(rel),
+                        Text(Fmt.signed(rel, 1),
                             Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                             color = relColor, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
@@ -203,9 +203,9 @@ fun HoleStatCard(hs: CourseHoleStat) {
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth()) {
-                MiniStat(S.birdieRate, "${Math.round(hs.birdieRate * 100)}%", ScoreBirdie, Modifier.weight(1f))
-                MiniStat(S.parRate, "${Math.round(hs.parRate * 100)}%", ScorePar, Modifier.weight(1f))
-                MiniStat(S.bogeyRate, "${Math.round(hs.bogeyPlusRate * 100)}%", ScoreDoublePlus, Modifier.weight(1f))
+                MiniStat(S.birdieRate, Fmt.percent(hs.birdieRate), ScoreBirdie, Modifier.weight(1f))
+                MiniStat(S.parRate, Fmt.percent(hs.parRate), ScorePar, Modifier.weight(1f))
+                MiniStat(S.bogeyRate, Fmt.percent(hs.bogeyPlusRate), ScoreDoublePlus, Modifier.weight(1f))
                 MiniStat(S.bestScoreLabel, "${hs.bestScore}", MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
             }
         }
