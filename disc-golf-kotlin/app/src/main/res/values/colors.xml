@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The few colours the system draws before Compose is up (launcher icon, splash, window
+    background, notification accent). They mirror ui/theme/Color.kt; keep the two in step.
+-->
+<resources>
+    <!-- Fairway green: icon background, splash icon circle, notification accent. -->
+    <color name="dg_fairway">#FF1F7A4D</color>
+    <!-- The app ground: Daylight.ground here, Neon.ground in values-night. -->
+    <color name="dg_ground">#FFF7F6F1</color>
+</resources>

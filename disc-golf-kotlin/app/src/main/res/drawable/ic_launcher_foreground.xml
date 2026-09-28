@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Launcher foreground (also the splash icon): Ljubljana's dragon wing, three feathers behind a
+    disc, in white. Geometry is concept C from the signed-off AppIcon canvas, kept in its 100-unit
+    design square so it can be checked against the mockup number for number.
+
+    The outer group maps that square (whose r=50 circle is the circle mask) onto the central 72dp
+    of the 108dp canvas: x' = 18 + 0.72x. The mark reaches about 21.4dp from the centre, so it sits well
+    inside the 33dp safe radius on every mask shape.
+
+    The rotations below are part of the drawing itself (the wing is angled); nothing here carries
+    text. Pivots stay at 0,0 because each group's origin is the disc centre.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.72"
+        android:scaleY="0.72"
+        android:translateX="18"
+        android:translateY="18">
+        <!-- Design: translate(50 50) scale(1.05) translate(8.4 10.6) rotate(20), folded into one
+             group: translate = 50 + 1.05 * (8.4, 10.6) = (58.82, 61.13). -->
+        <group
+            android:rotation="20"
+            android:scaleX="1.05"
+            android:scaleY="1.05"
+            android:translateX="58.82"
+            android:translateY="61.13">
+            <!-- Feathers, longest on top. -->
+            <group android:rotation="18">
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="M0,-12.25 L-40,-12.25 L-30,-5.25 L0,-5.25 Z" />
+            </group>
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M0,-3.5 L-33,-3.5 L-23,3.5 L0,3.5 Z" />
+            <group android:rotation="-18">
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="M0,5.25 L-26,5.25 L-16,12.25 L0,12.25 Z" />
+            </group>
+            <!-- Disc, r=13. -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M-13,0 A13,13 0 1,1 13,0 A13,13 0 1,1 -13,0 Z" />
+            <!-- Rim: the mockup's 2-unit stroke at r=9.2, drawn as a filled ring (8.2 to 10.2)
+                 so its width scales exactly with the groups on every renderer. -->
+            <path
+                android:fillColor="@color/dg_fairway"
+                android:fillType="evenOdd"
+                android:pathData="M-10.2,0 A10.2,10.2 0 1,1 10.2,0 A10.2,10.2 0 1,1 -10.2,0 Z M-8.2,0 A8.2,8.2 0 1,1 8.2,0 A8.2,8.2 0 1,1 -8.2,0 Z" />
+        </group>
+    </group>
+</vector>

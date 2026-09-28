@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.discgolf.ljubljana.data.*
 import com.discgolf.ljubljana.data.stats.StatsEngine
+import com.discgolf.ljubljana.util.AppNightMode
 import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -116,6 +117,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             lastSyncedAt = repo.loadLastSyncedAt(),
             dataProblem = repo.hasLoadErrors()
         )
+        // Splash and window colours follow the saved theme. Re-applied on every start: after an
+        // update, or a reinstall restored from Android backup, the preference exists but the
+        // system's copy doesn't yet (a repeat of the stored value is a no-op).
+        AppNightMode.apply(application, _state.value.themePref)
         // No sync here: MainActivity's ON_START (onAppForeground) already fires one on launch,
         // and a second concurrent trigger only doubled the server's snapshot churn.
     }
@@ -217,6 +222,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun setThemePref(pref: ThemePref) {
         repo.saveThemePref(pref)
         _state.value = _state.value.copy(themePref = pref)
+        AppNightMode.apply(getApplication(), pref)
     }
 
     fun setPrimaryPlayer(name: String?) {
@@ -1060,6 +1066,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             h2hOpponent = null
         )
         Reminders.applyEnabled(getApplication(), repo.loadRemindersEnabled())
+        AppNightMode.apply(getApplication(), _state.value.themePref)
         return true
     }
 
