@@ -143,7 +143,7 @@ fun OracleCard(standings: List<OracleStanding>) {
                     Text("${o.correct}/${o.calls}", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(8.dp))
-                    Text("${Math.round(o.pct * 100)}%", fontWeight = FontWeight.Bold, color = ratingColor(0.9f + o.pct * 0.3f))
+                    Text(Fmt.percent(o.pct), fontWeight = FontWeight.Bold, color = ratingColor(0.9f + o.pct * 0.3f))
                 }
             }
         }
@@ -161,7 +161,7 @@ fun MvpTallyCard(tally: List<MvpCount>) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (i == 0) "👑 " else "", fontSize = 13.sp)
                     Text(m.name, Modifier.weight(1f), fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
-                    Text("${m.votes} ${S.votesLabel}", style = MaterialTheme.typography.bodySmall,
+                    Text(S.votes(m.votes), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -241,7 +241,7 @@ fun LeaderboardScreen(vm: GameViewModel) {
                         },
                         headlineContent = { Text(e.name, fontWeight = FontWeight.Bold) },
                         supportingContent = {
-                            Text("${e.rounds} ${S.rounds} · ${e.wins} ${S.wins} · ${S.best} ${formatRelPar(e.bestRelPar)}",
+                            Text("${S.rounds(e.rounds)} · ${S.wins(e.wins)} · ${S.best} ${formatRelPar(e.bestRelPar)}",
                                 style = MaterialTheme.typography.bodySmall)
                         },
                         trailingContent = {

@@ -101,7 +101,7 @@ fun RatingBadge(rating: Float, modifier: Modifier = Modifier) {
         color = ratingColor(rating).copy(alpha = 0.15f),
         modifier = modifier
     ) {
-        Text("%.2f".format(rating), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        Text(Fmt.dgr(rating), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             fontWeight = FontWeight.Bold, color = ratingColor(rating), fontSize = 14.sp)
     }
 }
@@ -125,7 +125,7 @@ fun RatingBreakdownCard(rating: PlayerRating) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("DGR", style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("%.2f".format(rating.overall), style = MaterialTheme.typography.headlineSmall,
+                Text(Fmt.dgr(rating.overall), style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold, color = ratingColor(rating.overall))
             }
             Spacer(Modifier.height(12.dp))
@@ -146,7 +146,7 @@ fun RatingSubItem(label: String, value: Float, desc: String, modifier: Modifier 
     Column(modifier) {
         Text(label.uppercase(), style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = 1.sp)
-        Text("%.2f".format(value), style = MaterialTheme.typography.titleSmall,
+        Text(Fmt.dgr(value), style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold, color = ratingColor(value))
         Text(desc, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),

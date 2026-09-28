@@ -125,7 +125,7 @@ fun PlayerDetailScreen(vm: GameViewModel) {
             title = {
                 Column {
                     Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("${s.games} ${S.rounds} · ${S.normalGamesOnly}",
+                    Text("${S.rounds(s.games)} · ${S.normalGamesOnly}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -170,12 +170,12 @@ fun PlayerDetailScreen(vm: GameViewModel) {
                             Spacer(Modifier.width(6.dp))
                         }
                         if (s.latestForm != null) { FormBadge(s.latestForm); Spacer(Modifier.width(6.dp)) }
-                        Text("%.2f".format(s.avgRating), style = MaterialTheme.typography.headlineSmall,
+                        Text(Fmt.dgr(s.avgRating), style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold, color = ratingColor(s.avgRating))
                     }
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth()) {
-                        StatItem(S.avgScore, "%.1f".format(s.avgScore), Modifier.weight(1f))
+                        StatItem(S.avgScore, Fmt.decimal(s.avgScore, 1), Modifier.weight(1f))
                         StatItem(S.avgVsPar, formatRelPar(Math.round(s.avgRelPar)), Modifier.weight(1f),
                             valueColor = relParColor(Math.round(s.avgRelPar)))
                         StatItem(S.best, formatRelPar(s.bestRelPar), Modifier.weight(1f),
@@ -183,10 +183,10 @@ fun PlayerDetailScreen(vm: GameViewModel) {
                     }
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth()) {
-                        StatItem(S.bestDgr, "%.2f".format(s.bestRating), Modifier.weight(1f),
+                        StatItem(S.bestDgr, Fmt.dgr(s.bestRating), Modifier.weight(1f),
                             valueColor = ratingColor(s.bestRating))
                         val worstDgr = detail.ratingTrend.minOrNull() ?: s.avgRating
-                        StatItem(S.worstDgr, "%.2f".format(worstDgr), Modifier.weight(1f),
+                        StatItem(S.worstDgr, Fmt.dgr(worstDgr), Modifier.weight(1f),
                             valueColor = ratingColor(worstDgr))
                         StatItem(S.worstRound, formatRelPar(detail.worstRelPar), Modifier.weight(1f),
                             valueColor = relParColor(detail.worstRelPar))
@@ -302,10 +302,10 @@ fun PlayerDetailScreen(vm: GameViewModel) {
                 Card(onClick = { vm.selectGame(entry.game) }, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceHigh)) {
                     ListItem(
-                        headlineContent = { Text(entry.game.date, fontWeight = FontWeight.Medium) },
+                        headlineContent = { Text(Fmt.roundDate(entry.game), fontWeight = FontWeight.Medium) },
                         supportingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("${entry.result.total} ${S.throws}"); RelParChip(entry.result.relPar)
+                                Text(S.throws(entry.result.total)); RelParChip(entry.result.relPar)
                             }
                         },
                         trailingContent = { RatingBadge(entry.result.rating.overall) },
@@ -336,7 +336,7 @@ fun PlayerDetailScreen(vm: GameViewModel) {
     }
 }
 
-internal fun signed1f(x: Float): String = (if (x > 0f) "+" else "") + "%.1f".format(x)
+internal fun signed1f(x: Float): String = Fmt.signed(x, 1)
 
 @Composable
 fun RivalriesSection(rivalries: List<RivalrySummary>, onOpen: (String) -> Unit) {
@@ -367,7 +367,7 @@ fun RivalriesSection(rivalries: List<RivalrySummary>, onOpen: (String) -> Unit) 
                             color = ScoreBirdie, fontWeight = FontWeight.Bold) }
                     }
                 },
-                supportingContent = { Text("${r.meetings} ${S.rounds}") },
+                supportingContent = { Text(S.rounds(r.meetings)) },
                 trailingContent = {
                     Text("${r.wins}–${r.losses}${if (r.ties > 0) "–${r.ties}" else ""}",
                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = recColor)

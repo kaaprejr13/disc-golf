@@ -113,7 +113,7 @@ class StatsEngine(
                     pa.total > pb.total -> l++
                     else -> t++
                 }
-                H2HMeeting(g.date, pa.total, pb.total, pa.relPar, pb.relPar)
+                H2HMeeting(Fmt.roundDate(g), pa.total, pb.total, pa.relPar, pb.relPar)
             }
         }
         var streak = 0; var kind = ""
@@ -305,7 +305,7 @@ class StatsEngine(
         val games = history.filter {
             it.isCounted && it.courseId == courseId
         }.sortedBy { it.id }
-        fun fmtRel(r: Int) = if (r == 0) "E" else if (r > 0) "+$r" else "$r"
+        fun fmtRel(r: Int) = Fmt.relPar(r)
         fun longestPar(diffs: List<Int>): Int {
             var b = 0; var run = 0
             for (d in diffs) { if (d <= 0) { run++; if (run > b) b = run } else run = 0 }
@@ -322,7 +322,7 @@ class StatsEngine(
             val cards = g.players.filter { it.scores.size == full }
             cards.forEach { p ->
                 val diffs = p.scores.indices.map { p.scores[it] - holes[it].par }
-                rows.add(Row(g.date, p.name, p.total, p.relPar, p.rating.overall, diffs, diffs.count { it <= -1 }))
+                rows.add(Row(Fmt.roundDate(g), p.name, p.total, p.relPar, p.rating.overall, diffs, diffs.count { it <= -1 }))
                 val aceIdx = p.scores.indexOfFirst { it == 1 }
                 if (aceIdx >= 0 && (firstAce == null || g.id < firstAce!!.first)) {
                     firstAce = Triple(g.id, p.name, "${S.hole} ${holes[aceIdx].number}")
@@ -331,7 +331,7 @@ class StatsEngine(
             if (cards.size >= 2) {
                 val sorted = cards.sortedBy { it.total }
                 val margin = sorted[1].total - sorted[0].total
-                if (biggestWin == null || margin > biggestWin!!.first) biggestWin = Triple(margin, sorted[0].name, g.date)
+                if (biggestWin == null || margin > biggestWin!!.first) biggestWin = Triple(margin, sorted[0].name, Fmt.roundDate(g))
             }
         }
         if (rows.isEmpty()) return emptyList()
@@ -345,7 +345,7 @@ class StatsEngine(
             val s = longestPar(it.diffs)
             if (s > 0) out.add(CourseRecord("🚂", S.recLongestStreak, "$s", it.name, it.date)) }
         rows.maxByOrNull { it.dgr }!!.let {
-            out.add(CourseRecord("⭐", S.recBestDgr, "%.2f".format(it.dgr), it.name, it.date)) }
+            out.add(CourseRecord("⭐", S.recBestDgr, Fmt.dgr(it.dgr), it.name, it.date)) }
         biggestWin?.let { if (it.first > 0) out.add(CourseRecord("💥", S.recBiggestWin, "+${it.first}", it.second, it.third)) }
         return out
     }
@@ -558,7 +558,7 @@ class StatsEngine(
         val games = history.filter { it.isCounted && season.contains(it.id) }.sortedBy { it.id }
         if (games.isEmpty()) return emptyList()
         val mostThenName = compareBy<Map.Entry<String, Int>> { it.value }.thenByDescending { it.key }
-        fun fmtRel(r: Int) = if (r == 0) "E" else if (r > 0) "+$r" else "$r"
+        fun fmtRel(r: Int) = Fmt.relPar(r)
         val slides = mutableListOf<WrapSlide>()
         val totalThrows = games.sumOf { g -> g.players.sumOf { it.total } }
         slides.add(WrapSlide("🥏", SeasonStrings.wrapIntro(season.year),
@@ -573,10 +573,10 @@ class StatsEngine(
         // Totals only compare on one course: the lowest round comes from the most-played one.
         val mainCourse = games.groupingBy { it.courseId }.eachCount().entries.maxWithOrNull(mostThenName)?.key
         allCards.filter { it.first.courseId == mainCourse }.minByOrNull { it.second.total }?.let { (g, p) ->
-            slides.add(WrapSlide("🏆", S.recLowestRound, "${p.total} (${fmtRel(p.relPar)})", "${p.name} · ${g.date}"))
+            slides.add(WrapSlide("🏆", S.recLowestRound, "${p.total} (${fmtRel(p.relPar)})", "${p.name} · ${Fmt.roundDate(g)}"))
         }
         allCards.maxByOrNull { it.second.rating.overall }?.let { (g, p) ->
-            slides.add(WrapSlide("⭐", S.recBestDgr, "%.2f".format(p.rating.overall), "${p.name} · ${g.date}"))
+            slides.add(WrapSlide("⭐", S.recBestDgr, Fmt.dgr(p.rating.overall), "${p.name} · ${Fmt.roundDate(g)}"))
         }
         // The fair table's leader (qualified players first, shared places split exactly).
         getSeasonTable(season).leader?.let {

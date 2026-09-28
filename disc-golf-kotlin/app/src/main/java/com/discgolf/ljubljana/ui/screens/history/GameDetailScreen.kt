@@ -106,7 +106,7 @@ fun GameDetailScreen(vm: GameViewModel) {
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = {
             Column {
-                Text(game.date, style = MaterialTheme.typography.titleMedium)
+                Text(Fmt.roundDate(game), style = MaterialTheme.typography.titleMedium)
                 Text(game.courseName, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -133,7 +133,7 @@ fun GameDetailScreen(vm: GameViewModel) {
                         headlineContent = { Text(p.name, fontWeight = FontWeight.SemiBold) },
                         supportingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("${p.total} ${S.throws}"); RelParChip(p.relPar)
+                                Text(S.throws(p.total)); RelParChip(p.relPar)
                             }
                         },
                         leadingContent = {
