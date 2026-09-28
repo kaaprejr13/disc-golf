@@ -109,7 +109,9 @@ object Fmt {
     private val formatters = ThreadLocal.withInitial { HashMap<String, SimpleDateFormat>() }
 
     private fun format(pattern: String, epochMillis: Long): String {
-        val locale = if (si) SLOVENE else Locale.UK
+        // Locale.ENGLISH, not UK: current CLDR spells September "Sept" in British English, and
+        // the group's dates have always read "Sep".
+        val locale = if (si) SLOVENE else Locale.ENGLISH
         val f = formatters.get()!!.getOrPut("${locale.toLanguageTag()}|$pattern") {
             SimpleDateFormat(pattern, locale)
         }
