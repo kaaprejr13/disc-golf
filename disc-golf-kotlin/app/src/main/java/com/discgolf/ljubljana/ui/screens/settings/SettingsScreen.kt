@@ -55,7 +55,8 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.draw
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.discgolf.ljubljana.viewmodel.SyncSetup
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.AnnotatedString
@@ -450,7 +451,6 @@ fun SettingsScreen(vm: GameViewModel) {
                     var manualUrl by remember { mutableStateOf("") }
                     var manualGroup by remember { mutableStateOf("") }
                     var manualToken by remember { mutableStateOf("") }
-                    val clipboard = LocalClipboardManager.current
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircleIcon(MaterialTheme.colorScheme.secondaryContainer) {
@@ -494,7 +494,7 @@ fun SettingsScreen(vm: GameViewModel) {
                             OutlinedButton(
                                 onClick = {
                                     vm.groupCode()?.let {
-                                        clipboard.setText(AnnotatedString(it))
+                                        copySensitive(context, S.syncCopyCode, it)
                                         Toast.makeText(context, S.syncCodeCopied, Toast.LENGTH_SHORT).show()
                                     }
                                 },
@@ -523,7 +523,7 @@ fun SettingsScreen(vm: GameViewModel) {
                                     if (r == SyncResult.SUCCESS) codeInput = ""
                                     Toast.makeText(context, connectMessage(r), Toast.LENGTH_LONG).show()
                                 }
-                                if (!accepted) Toast.makeText(context, S.syncBadCode, Toast.LENGTH_SHORT).show()
+                                setupProblem(accepted)?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
                             },
                             enabled = codeInput.isNotBlank(), modifier = Modifier.fillMaxWidth()
                         ) {
@@ -543,6 +543,7 @@ fun SettingsScreen(vm: GameViewModel) {
                                 label = { Text(S.syncGroupId) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             Spacer(Modifier.height(8.dp))
                             OutlinedTextField(value = manualToken, onValueChange = { manualToken = it },
+                                visualTransformation = PasswordVisualTransformation(),
                                 label = { Text(S.syncToken) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             Spacer(Modifier.height(8.dp))
                             Button(
@@ -551,7 +552,7 @@ fun SettingsScreen(vm: GameViewModel) {
                                         if (r == SyncResult.SUCCESS) showManual = false
                                         Toast.makeText(context, connectMessage(r), Toast.LENGTH_LONG).show()
                                     }
-                                    if (!accepted) Toast.makeText(context, S.syncBadCode, Toast.LENGTH_SHORT).show()
+                                    setupProblem(accepted)?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
                                 },
                                 enabled = manualUrl.isNotBlank() && manualGroup.isNotBlank() && manualToken.isNotBlank(),
                                 modifier = Modifier.fillMaxWidth()
@@ -583,4 +584,24 @@ internal fun connectMessage(r: SyncResult): String = when (r) {
     SyncResult.OUTDATED -> S.syncOutdated
     SyncResult.BUSY -> S.syncBusy
     SyncResult.NOT_CONFIGURED -> S.syncBadCode
+}
+
+/** Why a sync setup was refused, for a toast; null when it was accepted. */
+internal fun setupProblem(r: SyncSetup): String? = when (r) {
+    SyncSetup.STARTED -> null
+    SyncSetup.BAD_CODE -> S.syncBadCode
+    SyncSetup.INSECURE_URL -> S.syncInsecureUrl
+}
+
+/**
+ * Copy the group code, marked sensitive so Android 13+ doesn't show it in the clipboard
+ * preview (it contains the group's token).
+ */
+internal fun copySensitive(context: android.content.Context, label: String, text: String) {
+    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+    val clip = android.content.ClipData.newPlainText(label, text)
+    clip.description.extras = android.os.PersistableBundle().apply {
+        putBoolean("android.content.extra.IS_SENSITIVE", true)
+    }
+    cm.setPrimaryClip(clip)
 }

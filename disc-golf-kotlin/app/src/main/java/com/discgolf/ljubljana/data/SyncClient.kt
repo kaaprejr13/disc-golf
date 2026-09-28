@@ -1,6 +1,5 @@
 package com.discgolf.ljubljana.data
 
-import android.util.Base64
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import java.net.HttpURLConnection
@@ -89,11 +88,39 @@ object SyncClient {
  */
 object SyncCode {
     fun encode(url: String, group: String, token: String): String =
-        Base64.encodeToString("${url.trim()}\n${group.trim()}\n${token.trim()}".toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        java.util.Base64.getEncoder()
+            .encodeToString("${url.trim()}\n${group.trim()}\n${token.trim()}".toByteArray(Charsets.UTF_8))
 
     /** Decode to (url, group, token), or null if the code is malformed. */
     fun decode(code: String): Triple<String, String, String>? = try {
-        val parts = String(Base64.decode(code.trim(), Base64.DEFAULT), Charsets.UTF_8).split("\n")
+        // The MIME decoder tolerates line breaks, like android.util.Base64.DEFAULT did.
+        val parts = String(java.util.Base64.getMimeDecoder().decode(code.trim()), Charsets.UTF_8).split("\n")
         if (parts.size == 3 && parts.all { it.isNotBlank() }) Triple(parts[0].trim(), parts[1].trim(), parts[2].trim()) else null
     } catch (e: Exception) { null }
+}
+
+/**
+ * Which server addresses the app will send the group token to. HTTPS anywhere; plain HTTP only
+ * inside the tailnet (WireGuard already encrypts that hop) or on this device. A LAN IP or a
+ * router port-forward over plain HTTP would expose the token, so those are refused.
+ * (Android's network-security config can't express Tailscale's 100.64.0.0/10 range, hence a
+ * check here rather than there.)
+ */
+object SyncUrls {
+    fun isAllowed(url: String): Boolean {
+        val u = try { java.net.URI(url.trim()) } catch (e: Exception) { return false }
+        val host = (u.host ?: return false).lowercase().trim('[', ']')
+        return when (u.scheme?.lowercase()) {
+            "https" -> true
+            "http" -> host.endsWith(".ts.net") || host == "localhost" || host == "127.0.0.1" ||
+                isTailscaleIpv4(host) || host.startsWith("fd7a:115c:a1e0:")
+            else -> false
+        }
+    }
+
+    /** 100.64.0.0/10 — the CGNAT range Tailscale hands out. */
+    private fun isTailscaleIpv4(host: String): Boolean {
+        val p = host.split(".").mapNotNull { it.toIntOrNull() }
+        return p.size == 4 && p.all { it in 0..255 } && p[0] == 100 && p[1] in 64..127
+    }
 }

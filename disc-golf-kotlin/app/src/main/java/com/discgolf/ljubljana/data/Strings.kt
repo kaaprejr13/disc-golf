@@ -122,6 +122,10 @@ object S {
         "Strežnika skupine ni mogoče doseči — je Tailscale vklopljen?"
     )
     val syncBadCode get() = tr("Invalid group code", "Neveljavna koda skupine")
+    val syncInsecureUrl get() = tr(
+        "That server address isn't safe for the group token — use https or a Tailscale address",
+        "Ta naslov strežnika ni varen za žeton skupine — uporabi https ali naslov Tailscale"
+    )
     val syncNever get() = tr("never synced yet", "še ni sinhronizirano")
     val syncJustNow get() = tr("just now", "pravkar")
     fun syncMinutesAgo(n: Int) = tr("${n}m ago", "pred ${n} min")

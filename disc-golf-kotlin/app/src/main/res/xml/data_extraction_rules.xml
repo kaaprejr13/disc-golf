@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ backup and phone-to-phone transfer. All game data is included; the
+     device_local prefs (this install's device id and the group token) are not: a restored or
+     migrated phone must not clone another phone's identity or credentials. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="device_local.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="device_local.xml" />
+    </device-transfer>
+</data-extraction-rules>

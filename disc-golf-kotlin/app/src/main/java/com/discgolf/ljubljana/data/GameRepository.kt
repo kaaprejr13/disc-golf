@@ -57,9 +57,13 @@ data class BackupData(
 class GameRepository private constructor(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = context.getSharedPreferences("disc_golf_v2", Context.MODE_PRIVATE)
+    // This install's identity and group credentials. Kept apart from the game data so Android
+    // backup/transfer can exclude them (see res/xml/data_extraction_rules.xml).
+    private val local = context.getSharedPreferences("device_local", Context.MODE_PRIVATE)
     private val gson = Gson()
 
     init {
+        moveDeviceLocalKeys()
         migrateRatingScaleIfNeeded()
     }
 
@@ -251,21 +255,21 @@ class GameRepository private constructor(context: Context) {
      * millisecond [GameRecord.id]s collide. Never synced as shared data.
      */
     fun deviceId(): String {
-        prefs.getString("device_id", null)?.let { return it }
+        local.getString("device_id", null)?.let { return it }
         val id = UUID.randomUUID().toString()
-        prefs.edit().putString("device_id", id).apply()
+        local.edit().putString("device_id", id).apply()
         return id
     }
 
     // ── Group sync configuration ──────────────────────────────────────────
-    fun loadSyncUrl(): String = prefs.getString("sync_url", "") ?: ""
-    fun loadSyncGroup(): String = prefs.getString("sync_group", "") ?: ""
-    fun loadSyncToken(): String = prefs.getString("sync_token", "") ?: ""
+    fun loadSyncUrl(): String = local.getString("sync_url", "") ?: ""
+    fun loadSyncGroup(): String = local.getString("sync_group", "") ?: ""
+    fun loadSyncToken(): String = local.getString("sync_token", "") ?: ""
     fun isSyncConfigured(): Boolean =
         loadSyncUrl().isNotBlank() && loadSyncGroup().isNotBlank() && loadSyncToken().isNotBlank()
 
     fun saveSyncConfig(url: String, group: String, token: String) {
-        prefs.edit()
+        local.edit()
             .putString("sync_url", url.trim())
             .putString("sync_group", group.trim())
             .putString("sync_token", token.trim())
@@ -273,14 +277,14 @@ class GameRepository private constructor(context: Context) {
     }
 
     fun clearSyncConfig() {
-        prefs.edit().remove("sync_url").remove("sync_group").remove("sync_token")
+        local.edit().remove("sync_url").remove("sync_group").remove("sync_token")
             .remove("last_synced_version").remove("last_synced_at").apply()
     }
 
-    fun loadLastSyncedAt(): Long = prefs.getLong("last_synced_at", 0L)
-    fun loadLastSyncedVersion(): Long = prefs.getLong("last_synced_version", -1L)
+    fun loadLastSyncedAt(): Long = local.getLong("last_synced_at", 0L)
+    fun loadLastSyncedVersion(): Long = local.getLong("last_synced_version", -1L)
     fun saveLastSynced(version: Long, at: Long) {
-        prefs.edit().putLong("last_synced_version", version).putLong("last_synced_at", at).apply()
+        local.edit().putLong("last_synced_version", version).putLong("last_synced_at", at).apply()
     }
 
     // ── In-progress round (crash-safe resume) ────────────────────────────
@@ -436,6 +440,23 @@ class GameRepository private constructor(context: Context) {
         } catch (e: Exception) {
             // best-effort; ignore
         }
+    }
+
+    /**
+     * One-time move (v1.3) of the device id and sync settings out of the backed-up prefs file.
+     * Copies what device_local doesn't have yet, then removes it from the old file.
+     */
+    private fun moveDeviceLocalKeys() {
+        val strings = listOf("device_id", "sync_url", "sync_group", "sync_token")
+        val longs = listOf("last_synced_version", "last_synced_at")
+        if ((strings + longs).none { prefs.contains(it) }) return
+        val into = local.edit()
+        strings.forEach { k -> if (prefs.contains(k) && !local.contains(k)) into.putString(k, prefs.getString(k, "")) }
+        longs.forEach { k -> if (prefs.contains(k) && !local.contains(k)) into.putLong(k, prefs.getLong(k, 0L)) }
+        into.commit() // write the copy synchronously before deleting the originals
+        val out = prefs.edit()
+        (strings + longs).forEach { out.remove(it) }
+        out.apply()
     }
 
     // ── Unreadable data (quarantine) ─────────────────────────────────────

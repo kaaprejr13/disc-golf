@@ -12,8 +12,9 @@ android {
     defaultConfig {
         applicationId = "com.discgolf.ljubljana"
         minSdk = 26
-        // Stays at 34 for v1.2 so behaviour matches v1.1 exactly; the 36 bump is its own step.
-        targetSdk = 34
+        // 36: edge-to-edge and predictive back are enforced (both already handled). Not 37 yet:
+        // it adds a runtime local-network permission that Tailscale sync would need first.
+        targetSdk = 36
         // Bump versionCode on EVERY release you hand out so friends can update in place.
         versionCode = 3
         versionName = "1.2"

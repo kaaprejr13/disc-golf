@@ -26,6 +26,9 @@ import java.util.*
  */
 enum class SyncResult { SUCCESS, FAILED, NOT_CONFIGURED, BUSY, OUTDATED }
 
+/** Whether a sync setup was accepted (and a connection test started), or why not. */
+enum class SyncSetup { STARTED, BAD_CODE, INSECURE_URL }
+
 data class GameState(
     val screen: Screen = Screen.HOME,
     // Where back goes: the screens that led here, HOME first, [screen] last. Screen arguments
@@ -1066,13 +1069,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
      * Apply a pasted group code (url+group+token). Returns false if it can't be decoded;
      * [onResult] then reports whether the connection actually WORKS (see [applySyncConfig]).
      */
-    fun configureSync(code: String, onResult: (SyncResult) -> Unit = {}): Boolean {
-        val (url, group, token) = SyncCode.decode(code) ?: return false
+    fun configureSync(code: String, onResult: (SyncResult) -> Unit = {}): SyncSetup {
+        val (url, group, token) = SyncCode.decode(code) ?: return SyncSetup.BAD_CODE
         return applySyncConfig(url, group, token, onResult)
     }
 
     /** Manual setup (the group owner): enter server URL, group id and token directly. */
-    fun configureSyncManual(url: String, group: String, token: String, onResult: (SyncResult) -> Unit = {}): Boolean =
+    fun configureSyncManual(url: String, group: String, token: String, onResult: (SyncResult) -> Unit = {}): SyncSetup =
         applySyncConfig(url, group, token, onResult)
 
     /**
@@ -1082,10 +1085,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
      * green "Connected" line for weeks while nothing they score ever reaches the group. On a
      * hard failure we roll the config back so the UI keeps offering the Connect box.
      */
-    private fun applySyncConfig(url: String, group: String, token: String, onResult: (SyncResult) -> Unit): Boolean {
-        if (url.isBlank() || group.isBlank() || token.isBlank()) return false
+    private fun applySyncConfig(url: String, group: String, token: String, onResult: (SyncResult) -> Unit): SyncSetup {
+        if (url.isBlank() || group.isBlank() || token.isBlank()) return SyncSetup.BAD_CODE
         // Without a scheme, URL() throws inside SyncClient and every sync fails forever.
-        if (!url.startsWith("http://") && !url.startsWith("https://")) return false
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return SyncSetup.BAD_CODE
+        if (!SyncUrls.isAllowed(url)) return SyncSetup.INSECURE_URL
         repo.saveSyncConfig(url, group, token)
         _state.value = _state.value.copy(syncConfigured = true)
         syncNow { r ->
@@ -1095,7 +1099,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             onResult(r)
         }
-        return true
+        return SyncSetup.STARTED
     }
 
     /** The single shareable group code for the current config (to hand to friends). */
