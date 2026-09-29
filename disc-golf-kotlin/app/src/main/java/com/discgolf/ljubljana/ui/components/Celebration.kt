@@ -121,11 +121,13 @@ fun CelebrationBanner(ace: Boolean, pbNames: List<String>) {
                 modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("🎉", fontSize = 22.sp); Spacer(Modifier.width(8.dp))
+                    Icon(AppIcons.Celebrate, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                    Spacer(Modifier.width(8.dp))
                     Text(if (ace) S.aceBanner else S.pbBannerFor(pbNames.joinToString(", ")),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                    Spacer(Modifier.width(8.dp)); Text("🎉", fontSize = 22.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Icon(AppIcons.Celebrate, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
                 }
             }
             Canvas(Modifier.matchParentSize()) {

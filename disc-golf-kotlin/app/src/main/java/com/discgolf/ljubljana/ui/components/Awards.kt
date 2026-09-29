@@ -104,7 +104,7 @@ fun AchievementRow(ea: EarnedAchievement) {
                 .background(tc.copy(alpha = if (unlocked) 0.22f else 0.10f)),
                 contentAlignment = Alignment.Center) {
                 if (unlocked) Text(ea.def.emoji, fontSize = 22.sp)
-                else Icon(AppIcons.Lock, null, Modifier.size(18.dp),
+                else Icon(AppIcons.Lock, S.locked, Modifier.size(18.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }
             Spacer(Modifier.width(12.dp))
@@ -120,8 +120,9 @@ fun AchievementRow(ea: EarnedAchievement) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = nameAlpha * 0.9f),
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (unlocked) {
-                    Text("✓ ${S.unlocked}", fontSize = 10.sp, color = tc, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 2.dp))
+                    IconLabel(AppIcons.Check, S.unlocked, Modifier.padding(top = 2.dp),
+                        style = LocalTextStyle.current.copy(fontSize = 10.sp), color = tc, fontWeight = FontWeight.Bold,
+                        iconSize = 12.dp, gap = 2.dp)
                 } else if (ea.def.target > 1) {
                     Spacer(Modifier.height(5.dp))
                     LinearProgressIndicator(progress = ea.fraction,
@@ -206,8 +207,9 @@ fun NewAchievementsCard(unlocks: Map<String, List<AchievementDef>>) {
     ElevatedCard(Modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
         Column(Modifier.padding(16.dp)) {
-            Text("🎉 ${S.newAchievements}", style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onTertiaryContainer)
+            IconLabel(AppIcons.Celebrate, S.newAchievements, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onTertiaryContainer,
+                iconSize = 22.dp, gap = 8.dp)
             Spacer(Modifier.height(10.dp))
             unlocks.forEach { (player, list) ->
                 Text(player, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,

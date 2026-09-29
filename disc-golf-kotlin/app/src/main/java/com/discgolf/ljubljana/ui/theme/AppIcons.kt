@@ -50,6 +50,8 @@ object AppIcons {
     val DropDown: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_arrow_drop_down)
     val Close: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_close)
     val Home: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_home)
+    /** Selected tab: the filled form, so the active tab changes shape and not only colour. */
+    val HomeFilled: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_home_fill)
     /** Sliders, as on the signed-off Home header (not the gear). */
     val Settings: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_tune)
 
@@ -83,6 +85,7 @@ object AppIcons {
     // ── The game ─────────────────────────────────────────────────────────
     /** Ring and centre, the disc seen from above: the Play tab and "Start round". */
     val Disc: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_adjust)
+    val DiscFilled: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_adjust_fill)
     /** A played round (history, trash rows). */
     val Round: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_sports_golf)
     val Course: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_map)
@@ -113,6 +116,7 @@ object AppIcons {
     val Standings: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_leaderboard)
     val TrendUp: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_trending_up)
     val Crew: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_group)
+    val CrewFilled: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_group_fill)
     val Person: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_person)
     val PersonAdd: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_person_add)
     /** Coach / scouting report. */
@@ -130,8 +134,8 @@ object AppIcons {
     // ── Rewards & sticker currencies ─────────────────────────────────────
     val Trophy: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_trophy)
     val Crown: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_crown)
-    /** Rivalry title belts. */
-    val Belt: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_military_tech)
+    /** Rivalry title belts: a crown, as on the signed-off belt sticker. */
+    val Belt: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_crown)
     /** Streaks. */
     val Flame: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_local_fire_department)
     val Beer: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_sports_bar)
@@ -145,6 +149,7 @@ object AppIcons {
     // ── System ───────────────────────────────────────────────────────────
     val Error: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_error)
     val Bell: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_notifications)
+    val Language: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_language)
     /** Strobe mode. */
     val Bolt: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_bolt)
     val Swipe: ImageVector @Composable get() = ImageVector.vectorResource(R.drawable.ic_sym_swipe_left)

@@ -240,14 +240,16 @@ fun GameHistoryCard(game: GameRecord, vm: GameViewModel) {
                                 shape = RoundedCornerShape(6.dp),
                                 color = MaterialTheme.colorScheme.secondaryContainer
                             ) {
-                                val halfText = when (game.halfRound) {
-                                    "first" -> "1️⃣ ${S.firstHalf}"
-                                    "second" -> "2️⃣ ${S.secondHalf}"
-                                    "reverse" -> "🔀"
-                                    else -> ""
+                                val chip = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                val chipStyle = LocalTextStyle.current.copy(fontSize = 10.sp)
+                                when (game.halfRound) {
+                                    "first" -> IconLabel(AppIcons.FirstHalf, S.firstHalf, chip, style = chipStyle,
+                                        fontWeight = FontWeight.Bold, iconSize = 12.dp, gap = 3.dp)
+                                    "second" -> IconLabel(AppIcons.SecondHalf, S.secondHalf, chip, style = chipStyle,
+                                        fontWeight = FontWeight.Bold, iconSize = 12.dp, gap = 3.dp)
+                                    "reverse" -> Icon(AppIcons.Reverse, S.challengerName("reverse_nine"), chip.size(12.dp))
+                                    else -> {}
                                 }
-                                Text(halfText, Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -261,7 +263,8 @@ fun GameHistoryCard(game: GameRecord, vm: GameViewModel) {
             }
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("🏆", fontSize = 18.sp); Spacer(Modifier.width(6.dp))
+                Icon(AppIcons.Trophy, S.winner, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(6.dp))
                 Text(winner.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(6.dp))
                 Text("${winner.total} (${formatRelPar(winner.relPar)})", style = MaterialTheme.typography.bodyMedium,

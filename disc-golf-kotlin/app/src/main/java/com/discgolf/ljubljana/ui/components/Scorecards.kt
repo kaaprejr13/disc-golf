@@ -100,12 +100,12 @@ fun ScorePickerDialog(par: Int, current: Int, onPick: (Int) -> Unit, onDismiss: 
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    FilledIconButton(onClick = { value = (value - 1).coerceAtLeast(1) }) { Icon(AppIcons.Remove, null) }
+                    FilledIconButton(onClick = { value = (value - 1).coerceAtLeast(1) }) { Icon(AppIcons.Remove, S.oneLess) }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("$value", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Text(formatRelPar(value - par), fontSize = 12.sp, color = relParColor(value - par), fontWeight = FontWeight.Bold)
                     }
-                    FilledIconButton(onClick = { value += 1 }) { Icon(AppIcons.Add, null) }
+                    FilledIconButton(onClick = { value += 1 }) { Icon(AppIcons.Add, S.oneMore) }
                 }
                 (1..9).chunked(5).forEach { rowNums ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -11,12 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.SportsBar
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -34,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.discgolf.ljubljana.ui.theme.AppIcons
 import com.discgolf.ljubljana.ui.theme.AccentColors
 import com.discgolf.ljubljana.ui.theme.DgTheme
 import com.discgolf.ljubljana.ui.theme.Manrope
@@ -186,17 +181,17 @@ fun StickerBadge(
 @Composable
 private fun StickerPreview() = StatShowcase {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.m), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-        Sticker("3", StickerKind.STREAK, icon = Icons.Rounded.LocalFireDepartment, caption = statSample("Win streak", "Zmage zapored"))
-        Sticker("61", StickerKind.GOLD, icon = Icons.Rounded.EmojiEvents, caption = statSample("Course record", "Rekord igrišča"))
-        Sticker(statSample("Jesse owes 3", "Jesse dolguje 3"), StickerKind.BEER, icon = Icons.Rounded.SportsBar, caption = statSample("Beer ledger", "Pivski dolg"))
-        Sticker(statSample("Bodo is 2 back", "Bodo zaostaja za 2"), StickerKind.BELT, icon = Icons.Rounded.WorkspacePremium)
-        Sticker(statSample("First ace", "Prvi as"), StickerKind.NEUTRAL, icon = Icons.Rounded.Star)
+        Sticker("3", StickerKind.STREAK, icon = AppIcons.Flame, caption = statSample("Win streak", "Zmage zapored"))
+        Sticker("61", StickerKind.GOLD, icon = AppIcons.Trophy, caption = statSample("Course record", "Rekord igrišča"))
+        Sticker(statSample("Jesse owes 3", "Jesse dolguje 3"), StickerKind.BEER, icon = AppIcons.Beer, caption = statSample("Beer ledger", "Pivski dolg"))
+        Sticker(statSample("Bodo is 2 back", "Bodo zaostaja za 2"), StickerKind.BELT, icon = AppIcons.Belt)
+        Sticker(statSample("First ace", "Prvi as"), StickerKind.NEUTRAL, icon = AppIcons.Star)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-        StickerBadge(Icons.Rounded.LocalFireDepartment, StickerKind.STREAK)
-        StickerBadge(Icons.Rounded.EmojiEvents, StickerKind.GOLD)
-        StickerBadge(Icons.Rounded.SportsBar, StickerKind.BEER)
-        StickerBadge(Icons.Rounded.WorkspacePremium, StickerKind.BELT)
-        StickerBadge(Icons.Rounded.Star, StickerKind.NEUTRAL)
+        StickerBadge(AppIcons.Flame, StickerKind.STREAK)
+        StickerBadge(AppIcons.Trophy, StickerKind.GOLD)
+        StickerBadge(AppIcons.Beer, StickerKind.BEER)
+        StickerBadge(AppIcons.Belt, StickerKind.BELT)
+        StickerBadge(AppIcons.Star, StickerKind.NEUTRAL)
     }
 }

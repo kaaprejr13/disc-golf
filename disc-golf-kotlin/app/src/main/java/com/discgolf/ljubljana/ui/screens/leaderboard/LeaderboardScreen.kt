@@ -96,7 +96,7 @@ fun BeltsCard(belts: List<Belt>) {
     if (belts.isEmpty()) return
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text("🏆 ${S.titleBelts}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            IconLabel(AppIcons.Belt, S.titleBelts, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             belts.take(6).forEach { b ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -104,8 +104,9 @@ fun BeltsCard(belts: List<Belt>) {
                     Text(S.vsName(b.opponent), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(8.dp))
-                    if (b.defenses >= 2) Text("🔥 ${S.defensesText(b.defenses)}", fontSize = 11.sp,
-                        color = ScoreDoublePlus, fontWeight = FontWeight.Bold)
+                    if (b.defenses >= 2) IconLabel(AppIcons.Flame, S.defensesText(b.defenses),
+                        style = LocalTextStyle.current.copy(fontSize = 11.sp),
+                        color = ScoreDoublePlus, fontWeight = FontWeight.Bold, iconSize = 13.dp, gap = 2.dp)
                 }
             }
         }
@@ -117,7 +118,7 @@ fun BeerLedgerCard(ledger: List<BeerDebt>) {
     if (ledger.isEmpty()) return
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text("🍺 ${S.beerLedger}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            IconLabel(AppIcons.Beer, S.beerLedger, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             ledger.take(8).forEach { d ->
                 Text(S.owesBeers(d.debtor, d.creditor, d.beers), style = MaterialTheme.typography.bodyMedium,
@@ -132,7 +133,7 @@ fun OracleCard(standings: List<OracleStanding>) {
     if (standings.isEmpty()) return
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text("🔮 ${S.oracleTitle}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            IconLabel(AppIcons.Prediction, S.oracleTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             standings.take(6).forEach { o ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -152,11 +153,11 @@ fun MvpTallyCard(tally: List<MvpCount>) {
     if (tally.isEmpty()) return
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text("⭐ ${S.seasonMvp}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            IconLabel(AppIcons.Star, S.seasonMvp, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             tally.take(6).forEachIndexed { i, m ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (i == 0) "👑 " else "", fontSize = 13.sp)
+                    if (i == 0) { Icon(AppIcons.Crown, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)) }
                     Text(m.name, Modifier.weight(1f), fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
                     Text(S.votes(m.votes), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -184,7 +185,6 @@ fun LeaderboardScreen(vm: GameViewModel) {
     val ledger = remember(state.gameHistory, state.savedPlayers) { vm.getBeerLedger() }
     val oracle = remember(state.gameHistory) { vm.getOracleStandings() }
     val mvp = remember(state.gameHistory) { vm.getMvpTally() }
-    val emojis = listOf("🥇", "🥈", "🥉")
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text(S.leaderboard) },
@@ -206,7 +206,7 @@ fun LeaderboardScreen(vm: GameViewModel) {
                 Spacer(Modifier.height(8.dp))
                 FilledTonalButton(onClick = { vm.openWrapped() }, Modifier.fillMaxWidth()) {
                     Icon(AppIcons.Sparkle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                    Text("✨ ${S.seasonRecap}")
+                    Text(S.seasonRecap)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -230,7 +230,7 @@ fun LeaderboardScreen(vm: GameViewModel) {
                         else MaterialTheme.colorScheme.surfaceHigh)) {
                     ListItem(
                         leadingContent = {
-                            if (i < 3) Text(emojis[i], fontSize = 24.sp)
+                            if (i < 3) PlaceMedal(i + 1, size = 32.dp)
                             else CircleIcon(MaterialTheme.colorScheme.surfaceVariant, 32) {
                                 Text("${i + 1}", fontSize = 14.sp, fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)

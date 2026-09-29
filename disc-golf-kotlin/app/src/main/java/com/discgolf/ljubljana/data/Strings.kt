@@ -539,8 +539,6 @@ object S {
     val remove get() = tr("Remove", "Odstrani")
     val oneLess get() = tr("One less", "Eno manj")
     val oneMore get() = tr("One more", "Eno več")
-    fun decreaseScoreFor(p: String) = tr("Decrease score for $p", "Zmanjšaj rezultat za $p")
-    fun increaseScoreFor(p: String) = tr("Increase score for $p", "Povečaj rezultat za $p")
     val locked get() = tr("Locked", "Zaklenjeno")
     val winner get() = tr("Winner", "Zmagovalec")
     val attackHole get() = tr("Go for birdie", "Pojdi na birdie")

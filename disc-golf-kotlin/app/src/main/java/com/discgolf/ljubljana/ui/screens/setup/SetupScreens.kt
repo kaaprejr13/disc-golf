@@ -165,7 +165,7 @@ fun GameModeScreen(vm: GameViewModel) {
             // ── Normal Mode ──
             item {
                 Spacer(Modifier.height(4.dp))
-                Text("🎯 ${S.normalGame}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                IconLabel(AppIcons.Target, S.normalGame, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
 
             // Full round
@@ -180,7 +180,7 @@ fun GameModeScreen(vm: GameViewModel) {
                             color = MaterialTheme.colorScheme.onPrimaryContainer) },
                         supportingContent = { Text("${S.holes(course.totalHoles)} · ${S.par} ${course.totalPar}",
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)) },
-                        leadingContent = { Text("⛳", fontSize = 28.sp) },
+                        leadingContent = { Icon(AppIcons.Hole, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) },
                         trailingContent = { Icon(AppIcons.Forward, null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                     )
@@ -197,7 +197,7 @@ fun GameModeScreen(vm: GameViewModel) {
                             colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f))
                         ) {
                             Column(Modifier.padding(16.dp)) {
-                                Text("1️⃣", fontSize = 24.sp)
+                                Icon(AppIcons.FirstHalf, null, Modifier.size(28.dp))
                                 Spacer(Modifier.height(4.dp))
                                 Text(S.firstHalf, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text(S.holesRange(1, mid), style = MaterialTheme.typography.bodySmall,
@@ -213,7 +213,7 @@ fun GameModeScreen(vm: GameViewModel) {
                             colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f))
                         ) {
                             Column(Modifier.padding(16.dp)) {
-                                Text("2️⃣", fontSize = 24.sp)
+                                Icon(AppIcons.SecondHalf, null, Modifier.size(28.dp))
                                 Spacer(Modifier.height(4.dp))
                                 Text(S.secondHalf, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text(S.holesRange(mid + 1, course.totalHoles), style = MaterialTheme.typography.bodySmall,
@@ -229,7 +229,7 @@ fun GameModeScreen(vm: GameViewModel) {
             // ── Challenger Mode ──
             item {
                 Spacer(Modifier.height(8.dp))
-                Text("🎲 ${S.challengerGame}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                IconLabel(AppIcons.Dice, S.challengerGame, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
 
             // Random roll button
@@ -244,7 +244,7 @@ fun GameModeScreen(vm: GameViewModel) {
                             color = MaterialTheme.colorScheme.onTertiaryContainer) },
                         supportingContent = { Text(S.challengerGameDesc,
                             color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)) },
-                        leadingContent = { Text("🎲", fontSize = 28.sp) },
+                        leadingContent = { Icon(AppIcons.Dice, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer) },
                         trailingContent = { Icon(AppIcons.Forward, null, tint = MaterialTheme.colorScheme.onTertiaryContainer) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                     )
@@ -323,9 +323,11 @@ fun SetupScreen(vm: GameViewModel) {
                 SuggestionChip(onClick = {}, label = { Text(S.holes(ph.size)) })
                 SuggestionChip(onClick = {}, label = { Text("${S.par} ${ph.sumOf { it.par }}") })
                 val halfLabel = when (state.halfRound) {
-                    "first" -> S.firstHalf; "second" -> S.secondHalf; "reverse" -> "🔀"; else -> null
+                    "first" -> S.firstHalf; "second" -> S.secondHalf; else -> null
                 }
                 if (halfLabel != null) SuggestionChip(onClick = {}, label = { Text(halfLabel) })
+                if (state.halfRound == "reverse") SuggestionChip(onClick = {},
+                    label = { Icon(AppIcons.Reverse, S.challengerName("reverse_nine"), Modifier.size(18.dp)) })
             }
             // Show challenger mode banner
             val mode = state.challengerMode
@@ -399,7 +401,7 @@ fun SetupScreen(vm: GameViewModel) {
                                 }
                             },
                             trailingContent = { IconButton(onClick = { vm.removePlayer(player) }) {
-                                Icon(AppIcons.Close, null, tint = MaterialTheme.colorScheme.error) } },
+                                Icon(AppIcons.Close, S.remove, tint = MaterialTheme.colorScheme.error) } },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                     }
                 }
@@ -408,7 +410,7 @@ fun SetupScreen(vm: GameViewModel) {
             val isPairs = state.challengerMode?.isPairs == true
             if (isPairs && state.players.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-                    Text("🤝", fontSize = 16.sp)
+                    Icon(AppIcons.Pairs, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(8.dp))
                     Text(S.pairsHint, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import com.discgolf.ljubljana.data.Lang
 import com.discgolf.ljubljana.data.S
 import com.discgolf.ljubljana.data.ThemePref
+import com.discgolf.ljubljana.ui.theme.AppIcons
 import com.discgolf.ljubljana.ui.theme.BarlowCondensed
 import com.discgolf.ljubljana.ui.theme.BarlowSemiCondensed
 import com.discgolf.ljubljana.ui.theme.DgTheme
@@ -385,7 +383,7 @@ fun ScoreStepper(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.s),
     ) {
-        StepButton(Icons.Rounded.Remove, ScoreStrings.decreaseScore(name), score > minScore, onDecrease, look, button)
+        StepButton(AppIcons.Remove, ScoreStrings.decreaseScore(name), score > minScore, onDecrease, look, button)
         Box(
             modifier = Modifier
                 .size(button)
@@ -417,7 +415,7 @@ fun ScoreStepper(
                 },
             )
         }
-        StepButton(Icons.Rounded.Add, ScoreStrings.increaseScore(name), score < maxScore, onIncrease, look, button)
+        StepButton(AppIcons.Add, ScoreStrings.increaseScore(name), score < maxScore, onIncrease, look, button)
     }
 }
 

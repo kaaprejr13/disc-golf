@@ -16,13 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.SportsBar
-import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.discgolf.ljubljana.ui.theme.AppIcons
 import com.discgolf.ljubljana.ui.theme.NumberStyles
 import com.discgolf.ljubljana.ui.theme.Space
 
@@ -215,7 +209,7 @@ fun HeroTile(
             verticalArrangement = Arrangement.spacedBy(Space.xs, Alignment.CenterVertically),
         ) {
             if (onClick != null && !stacked) {
-                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(AppIcons.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.weight(1f))
             }
             if (sparkline != null) Box(Modifier.size(128.dp, 52.dp)) { sparkline() }
@@ -350,7 +344,7 @@ private fun BentoPreview() = StatShowcase {
                 value = ScoreStrings.ratingText(1.14f),
                 badge = { RatingPill(1.14f) },
                 sub = statSample("+0.06 form", "+0,06 forma"),
-                subIcon = Icons.AutoMirrored.Rounded.TrendingUp,
+                subIcon = AppIcons.TrendUp,
                 sparkline = { TileSparkline(listOf(1.02f, 1.07f, 0.98f, 1.10f, 1.05f, 1.16f, 1.09f, 1.21f), baseline = 1.0f) },
                 sparklineCaption = statSample("Last 8 rounds", "Zadnjih 8 krogov"),
                 onClick = {},
@@ -363,25 +357,25 @@ private fun BentoPreview() = StatShowcase {
         item {
             BentoTile(
                 statSample("Win streak", "Zmage zapored"), "3", sub = statSample("wins in a row", "zmage zapored"),
-                icon = Icons.Rounded.LocalFireDepartment, iconKind = StickerKind.STREAK, onClick = {},
+                icon = AppIcons.Flame, iconKind = StickerKind.STREAK, onClick = {},
             )
         }
         item {
             BentoTile(
                 "vs Bodo", "4–1", sub = statSample("Belt holder", "Imetnik pasu"),
-                icon = Icons.Rounded.WorkspacePremium, iconKind = StickerKind.BELT, onClick = {},
+                icon = AppIcons.Belt, iconKind = StickerKind.BELT, onClick = {},
             )
         }
         item {
             BentoTile(
                 statSample("Course record", "Rekord igrišča"), "61", sub = "(+3) · 18 Apr",
-                icon = Icons.Rounded.EmojiEvents, iconKind = StickerKind.GOLD,
+                icon = AppIcons.Trophy, iconKind = StickerKind.GOLD,
             )
         }
         item {
             BentoTile(
                 statSample("Beers owed", "Dolžna piva"), "3", sub = statSample("Jesse owes you", "Jesse ti dolguje"),
-                icon = Icons.Rounded.SportsBar, iconKind = StickerKind.BEER,
+                icon = AppIcons.Beer, iconKind = StickerKind.BEER,
             )
         }
         item { BentoTile(statSample("Rounds", "Krogi"), "12", sub = statSample("this season", "to sezono")) }

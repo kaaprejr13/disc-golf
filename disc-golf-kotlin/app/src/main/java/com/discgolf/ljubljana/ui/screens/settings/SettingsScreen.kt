@@ -176,13 +176,13 @@ fun SettingsScreen(vm: GameViewModel) {
                             selected = lang == Lang.EN,
                             onClick = { vm.setLanguage(Lang.EN) },
                             label = { Text(S.english) },
-                            leadingIcon = if (lang == Lang.EN) { { Text("🇬🇧", fontSize = 16.sp) } } else null
+                            leadingIcon = if (lang == Lang.EN) { { Icon(AppIcons.Check, null, Modifier.size(16.dp)) } } else null
                         )
                         FilterChip(
                             selected = lang == Lang.SI,
                             onClick = { vm.setLanguage(Lang.SI) },
                             label = { Text(S.slovenian) },
-                            leadingIcon = if (lang == Lang.SI) { { Text("🇸🇮", fontSize = 16.sp) } } else null
+                            leadingIcon = if (lang == Lang.SI) { { Icon(AppIcons.Check, null, Modifier.size(16.dp)) } } else null
                         )
                     }
                 }
@@ -238,7 +238,9 @@ fun SettingsScreen(vm: GameViewModel) {
                         CircleIcon(
                             if (state.handicapEnabled) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.surfaceVariant
-                        ) { Text("⚖️", fontSize = 18.sp) }
+                        ) { Icon(AppIcons.Handicap, null, Modifier.size(20.dp),
+                            tint = if (state.handicapEnabled) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant) }
                     },
                     trailingContent = {
                         Switch(checked = state.handicapEnabled, onCheckedChange = { vm.setHandicapEnabled(it) })
@@ -257,7 +259,9 @@ fun SettingsScreen(vm: GameViewModel) {
                             if (state.strobeMode) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.surfaceVariant
                         ) {
-                            Text("⚡", fontSize = 20.sp)
+                            Icon(AppIcons.Bolt, null, Modifier.size(22.dp),
+                            tint = if (state.strobeMode) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     },
                     trailingContent = {
@@ -289,7 +293,9 @@ fun SettingsScreen(vm: GameViewModel) {
                         CircleIcon(
                             if (state.remindersEnabled) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.surfaceVariant
-                        ) { Text("🔔", fontSize = 18.sp) }
+                        ) { Icon(AppIcons.Bell, null, Modifier.size(20.dp),
+                            tint = if (state.remindersEnabled) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant) }
                     },
                     trailingContent = {
                         Switch(

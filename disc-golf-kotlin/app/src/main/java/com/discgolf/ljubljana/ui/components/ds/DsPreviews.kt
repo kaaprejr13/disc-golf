@@ -12,19 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.TableChart
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +31,7 @@ import com.discgolf.ljubljana.data.Lang
 import com.discgolf.ljubljana.data.S
 import com.discgolf.ljubljana.data.ThemePref
 import com.discgolf.ljubljana.ui.components.DestructiveConfirmCard
+import com.discgolf.ljubljana.ui.theme.AppIcons
 import com.discgolf.ljubljana.ui.theme.DgTheme
 import com.discgolf.ljubljana.ui.theme.DiscGolfTheme
 import com.discgolf.ljubljana.ui.theme.Space
@@ -109,8 +97,8 @@ internal fun NavigationShowcase(theme: ThemePref) = DsShowcase(theme) {
     DgTopBar(
         title = S.settings,
         actions = {
-            DgIconButton(Icons.Outlined.WbSunny, contentDescription = S.themeSun, onClick = {})
-            DgIconButton(Icons.Outlined.TableChart, contentDescription = tr("Scorecard", "Kartica"), onClick = {})
+            DgIconButton(AppIcons.Sun, contentDescription = S.themeSun, onClick = {})
+            DgIconButton(AppIcons.Scorecard, contentDescription = tr("Scorecard", "Kartica"), onClick = {})
         },
     )
     DgBottomBar(selected = DgTab.HOME, onSelect = {})
@@ -130,7 +118,7 @@ internal fun ScaffoldShowcase(theme: ThemePref) = DsShowcase(theme) {
             title = tr("New round", "Nova igra"),
             subtitle = tr("Ljubljana · 18 holes · par 58", "Ljubljana · 18 košev · par 58"),
             onBack = {},
-            actions = { DgIconButton(Icons.Outlined.Tune, contentDescription = S.settings, onClick = {}) },
+            actions = { DgIconButton(AppIcons.Settings, contentDescription = S.settings, onClick = {}) },
             bottomBar = { DgBottomBar(selected = DgTab.PLAY, onSelect = {}) },
             modifier = Modifier.fillMaxSize(),
         ) { padding ->
@@ -147,7 +135,7 @@ internal fun ScaffoldShowcase(theme: ThemePref) = DsShowcase(theme) {
                 PrimaryCta(
                     text = tr("Start round", "Začni igro"),
                     onClick = {},
-                    icon = Icons.Rounded.PlayArrow,
+                    icon = AppIcons.Play,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -160,13 +148,13 @@ internal fun ButtonsShowcase(theme: ThemePref) = DsShowcase(theme) {
     PrimaryCta(
         text = tr("Start round", "Začni igro"),
         onClick = {},
-        icon = Icons.Rounded.PlayArrow,
+        icon = AppIcons.Play,
         modifier = Modifier.fillMaxWidth(),
     )
     PrimaryCta(
         text = tr("Save hole 9 · next", "Shrani koš 9 · naprej"),
         onClick = {},
-        icon = Icons.AutoMirrored.Rounded.ArrowForward,
+        icon = AppIcons.Forward,
         enabled = false,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -176,22 +164,22 @@ internal fun ButtonsShowcase(theme: ThemePref) = DsShowcase(theme) {
         modifier = Modifier.fillMaxWidth(),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
-        DgIconButton(Icons.Outlined.Close, contentDescription = tr("Exit round", "Zapusti igro"), onClick = {})
-        DgIconButton(Icons.Outlined.Tune, contentDescription = S.settings, onClick = {})
-        DgIconButton(Icons.Outlined.WbSunny, contentDescription = S.themeSun, onClick = {}, enabled = false)
+        DgIconButton(AppIcons.Close, contentDescription = tr("Exit round", "Zapusti igro"), onClick = {})
+        DgIconButton(AppIcons.Settings, contentDescription = S.settings, onClick = {})
+        DgIconButton(AppIcons.Sun, contentDescription = S.themeSun, onClick = {}, enabled = false)
     }
     val accents = DgTheme.accents
     Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
         PressButton(
             text = tr("3 wins", "3 zmage"),
             onClick = {},
-            icon = Icons.Outlined.LocalFireDepartment,
+            icon = AppIcons.Flame,
             containerColor = accents.streak,
             contentColor = accents.onStreak,
         )
         // The same button held down: the face has sunk onto the ink.
         PressButtonFrame(pressed = true, onClick = {}) {
-            Icon(Icons.Outlined.EmojiEvents, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(AppIcons.Trophy, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(tr("Ace", "As"))
         }
         PressButton(text = tr("Claim", "Prevzemi"), onClick = {}, enabled = false)
@@ -206,14 +194,14 @@ internal fun RowsShowcase(theme: ThemePref) = DsShowcase(theme) {
     )
     ShowcaseCard {
         SettingsRow(
-            icon = Icons.Outlined.Language,
+            icon = AppIcons.Language,
             title = S.language,
             subtitle = if (S.lang == Lang.SI) S.slovenian else S.english,
             onClick = {},
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         SwitchRow(
-            icon = Icons.Outlined.WbSunny,
+            icon = AppIcons.Sun,
             title = S.themeSun,
             subtitle = S.themeDesc,
             checked = true,
@@ -221,28 +209,28 @@ internal fun RowsShowcase(theme: ThemePref) = DsShowcase(theme) {
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         SwitchRow(
-            icon = Icons.Outlined.Notifications,
+            icon = AppIcons.Bell,
             title = tr("Round reminders", "Opomniki za igro"),
             checked = false,
             onCheckedChange = {},
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        SettingsRow(icon = Icons.Outlined.Delete, title = S.trash, onClick = {})
+        SettingsRow(icon = AppIcons.Delete, title = S.trash, onClick = {})
     }
 }
 
 @Composable
 internal fun EmptyStateShowcase(theme: ThemePref) = DsShowcase(theme) {
     EmptyState(
-        icon = Icons.Outlined.Flag,
+        icon = AppIcons.Par,
         title = tr("Your rounds land here", "Tu bodo tvoje igre"),
         body = tr(
             "No rounds yet on this phone — finish one and it appears here.",
             "Na tem telefonu še ni iger — končaj eno in pojavila se bo tukaj.",
         ),
-        action = { SecondaryButton(text = tr("Start round", "Začni igro"), onClick = {}, icon = Icons.Rounded.PlayArrow) },
+        action = { SecondaryButton(text = tr("Start round", "Začni igro"), onClick = {}, icon = AppIcons.Play) },
     )
-    EmptyState(icon = Icons.Outlined.Delete, title = S.trashIsEmpty, body = S.trashDescription)
+    EmptyState(icon = AppIcons.Delete, title = S.trashIsEmpty, body = S.trashDescription)
 }
 
 @Composable

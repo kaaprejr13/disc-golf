@@ -164,13 +164,13 @@ fun EditCourseScreen(vm: GameViewModel) {
                         FilledIconButton(onClick = { vm.updateEditingHoleCount(course.totalHoles - 1) },
                             modifier = Modifier.size(40.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                        ) { Icon(AppIcons.Remove, null) }
+                        ) { Icon(AppIcons.Remove, S.oneLess) }
                         Text("${course.totalHoles}", Modifier.width(44.dp), textAlign = TextAlign.Center,
                             fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         FilledIconButton(onClick = { vm.updateEditingHoleCount(course.totalHoles + 1) },
                             modifier = Modifier.size(40.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                        ) { Icon(AppIcons.Add, null) }
+                        ) { Icon(AppIcons.Add, S.oneMore) }
                     }
                 }
             }
@@ -322,7 +322,7 @@ fun ManagePlayersScreen(vm: GameViewModel) {
                                         }))
                                     IconButton(onClick = { vm.renameSavedPlayer(player, editText); editingPlayer = null }) {
                                         Icon(AppIcons.Check, S.save, tint = MaterialTheme.colorScheme.primary) }
-                                    IconButton(onClick = { editingPlayer = null }) { Icon(AppIcons.Close, null) }
+                                    IconButton(onClick = { editingPlayer = null }) { Icon(AppIcons.Close, S.cancel) }
                                 }
                             } else {
                                 ListItem(
@@ -340,7 +340,7 @@ fun ManagePlayersScreen(vm: GameViewModel) {
                                     trailingContent = {
                                         Row {
                                             IconButton(onClick = { editingPlayer = player; editText = player }, modifier = Modifier.size(32.dp)) {
-                                                Icon(AppIcons.Edit, null, Modifier.size(18.dp)) }
+                                                Icon(AppIcons.Edit, S.edit, Modifier.size(18.dp)) }
                                             IconButton(onClick = { vm.removeSavedPlayer(player) }, modifier = Modifier.size(32.dp)) {
                                                 Icon(AppIcons.Delete, S.delete, Modifier.size(18.dp),
                                                     tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)) }

@@ -99,7 +99,7 @@ fun ShareCard(courseName: String, date: String, mode: ChallengerMode?,
             // Header band
             Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("🥏", fontSize = 28.sp)
+                    Icon(AppIcons.Disc, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(courseName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
@@ -113,9 +113,10 @@ fun ShareCard(courseName: String, date: String, mode: ChallengerMode?,
             Column(Modifier.padding(16.dp)) {
                 rows.forEachIndexed { i, (name, total, rel) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (i < 3) listOf("🥇", "🥈", "🥉")[i] else "${i + 1}.",
-                            modifier = Modifier.width(30.dp), fontSize = if (i < 3) 18.sp else 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Box(Modifier.width(30.dp)) {
+                            if (i < 3) PlaceMedal(i + 1, size = 22.dp)
+                            else Text("${i + 1}.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Column(Modifier.weight(1f)) {
                             Text(name, fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Medium)
                             val emojiLine = awards[name].orEmpty().joinToString(" ") { it.emoji }
@@ -142,7 +143,7 @@ fun SeasonStatCard(name: String, detail: PlayerDetail, nemesis: String?, victim:
         Column(Modifier.fillMaxWidth()) {
             Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("🥏", fontSize = 28.sp); Spacer(Modifier.width(10.dp))
+                    Icon(AppIcons.Disc, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer); Spacer(Modifier.width(10.dp))
                     Column {
                         Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -159,8 +160,8 @@ fun SeasonStatCard(name: String, detail: PlayerDetail, nemesis: String?, victim:
                 }
                 if (nemesis != null || victim != null) {
                     Spacer(Modifier.height(12.dp))
-                    if (nemesis != null) Text("😈 ${S.nemesis}: $nemesis", style = MaterialTheme.typography.bodyMedium)
-                    if (victim != null) Text("😏 ${S.favouriteVictim}: $victim", style = MaterialTheme.typography.bodyMedium)
+                    if (nemesis != null) IconLabel(AppIcons.Nemesis, "${S.nemesis}: $nemesis", style = MaterialTheme.typography.bodyMedium)
+                    if (victim != null) IconLabel(AppIcons.Victim, "${S.favouriteVictim}: $victim", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

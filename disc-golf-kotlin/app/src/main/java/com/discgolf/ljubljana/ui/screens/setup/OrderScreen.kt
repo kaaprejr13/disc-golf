@@ -155,7 +155,7 @@ fun OrderScreen(vm: GameViewModel, isNext: Boolean) {
                         },
                         trailingContent = if (isFirst) { {
                             AssistChip(onClick = {}, label = { Text(S.tee, fontSize = 12.sp) },
-                                leadingIcon = { Text("🥏", fontSize = 14.sp) })
+                                leadingIcon = { Icon(AppIcons.Disc, null, Modifier.size(16.dp)) })
                         } } else null,
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                 }
@@ -213,8 +213,8 @@ fun PredictionsCard(vm: GameViewModel, players: List<String>, predictions: Map<S
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
-                Text("🔮 ${S.predictionsTitle}", style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                IconLabel(AppIcons.Prediction, S.predictionsTitle, Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text("${predictions.size}/${players.size}", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Icon(if (expanded) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(20.dp))
@@ -228,10 +228,10 @@ fun PredictionsCard(vm: GameViewModel, players: List<String>, predictions: Map<S
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(predictor.take(8), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium, maxLines = 1)
-                        Text("🏆", fontSize = 13.sp)
+                        Icon(AppIcons.Trophy, S.predictWinner, Modifier.size(16.dp))
                         PlayerDropdown(S.predictWinner, pick?.winner, players) { w -> vm.setPrediction(predictor, w, pick?.loser ?: "") }
                         Spacer(Modifier.width(4.dp))
-                        Text("💩", fontSize = 13.sp)
+                        Icon(AppIcons.ThumbDown, S.predictLoser, Modifier.size(16.dp))
                         PlayerDropdown(S.predictLoser, pick?.loser, players) { l -> vm.setPrediction(predictor, pick?.winner ?: "", l) }
                     }
                 }

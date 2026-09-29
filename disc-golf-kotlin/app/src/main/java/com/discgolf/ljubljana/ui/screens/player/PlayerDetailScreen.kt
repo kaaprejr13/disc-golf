@@ -150,9 +150,10 @@ fun PlayerDetailScreen(vm: GameViewModel) {
                             fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         if (winStreak >= 2) {
                             Surface(shape = RoundedCornerShape(8.dp), color = ScoreDoublePlus.copy(alpha = 0.15f)) {
-                                Text("🔥 $winStreak", Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                IconLabel(AppIcons.Flame, "$winStreak", Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                                    color = ScoreDoublePlus)
+                                    color = ScoreDoublePlus, iconSize = 16.dp, gap = 2.dp,
+                                    iconDescription = S.dashWinStreak)
                             }
                             Spacer(Modifier.width(6.dp))
                         }
@@ -358,10 +359,12 @@ fun RivalriesSection(rivalries: List<RivalrySummary>, onOpen: (String) -> Unit) 
                 headlineContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(r.opponent, fontWeight = FontWeight.SemiBold)
-                        if (isNemesis) { Spacer(Modifier.width(6.dp)); Text("😈 ${S.nemesis}", fontSize = 10.sp,
-                            color = ScoreDoublePlus, fontWeight = FontWeight.Bold) }
-                        if (isFav) { Spacer(Modifier.width(6.dp)); Text("😏 ${S.favouriteVictim}", fontSize = 10.sp,
-                            color = ScoreBirdie, fontWeight = FontWeight.Bold) }
+                        if (isNemesis) { Spacer(Modifier.width(6.dp)); IconLabel(AppIcons.Nemesis, S.nemesis,
+                            style = LocalTextStyle.current.copy(fontSize = 10.sp),
+                            color = ScoreDoublePlus, fontWeight = FontWeight.Bold, iconSize = 12.dp, gap = 2.dp) }
+                        if (isFav) { Spacer(Modifier.width(6.dp)); IconLabel(AppIcons.Victim, S.favouriteVictim,
+                            style = LocalTextStyle.current.copy(fontSize = 10.sp),
+                            color = ScoreBirdie, fontWeight = FontWeight.Bold, iconSize = 12.dp, gap = 2.dp) }
                     }
                 },
                 supportingContent = { Text(S.rounds(r.meetings)) },

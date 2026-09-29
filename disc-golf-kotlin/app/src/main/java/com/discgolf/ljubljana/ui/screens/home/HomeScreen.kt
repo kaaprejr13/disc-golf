@@ -109,7 +109,8 @@ fun HomeScreen(vm: GameViewModel) {
             ) {
                 Column(Modifier.padding(16.dp).fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("⏸️", fontSize = 22.sp); Spacer(Modifier.width(10.dp))
+                        Icon(AppIcons.Pause, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                        Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(S.resumeRound, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer)
@@ -134,7 +135,7 @@ fun HomeScreen(vm: GameViewModel) {
             colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         ) {
             Column(Modifier.padding(24.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🥏", fontSize = 48.sp)
+                Icon(AppIcons.Disc, null, Modifier.size(52.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 Spacer(Modifier.height(8.dp))
                 Text(S.discGolf, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -186,7 +187,8 @@ fun HomeDashboard(vm: GameViewModel) {
                 Spacer(Modifier.height(10.dp))
                 d.seasonLeader?.let { l ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("👑", fontSize = 22.sp); Spacer(Modifier.width(10.dp))
+                        Icon(AppIcons.Crown, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(S.dashLeader, style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -222,11 +224,13 @@ fun HomeDashboard(vm: GameViewModel) {
                             Row(verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (d.primaryForm != null) FormBadge(d.primaryForm)
-                                if (d.winStreak >= 2) Text("🔥 ${d.winStreak}",
-                                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                                if (d.playStreakWeeks >= 2) Text("📅 ${d.playStreakWeeks}",
+                                if (d.winStreak >= 2) IconLabel(AppIcons.Flame, "${d.winStreak}",
+                                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                                    iconSize = 16.dp, gap = 2.dp, iconDescription = S.dashWinStreak)
+                                if (d.playStreakWeeks >= 2) IconLabel(AppIcons.Calendar, "${d.playStreakWeeks}",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    iconSize = 16.dp, gap = 2.dp, iconDescription = S.dashWeeksActive)
                             }
                         }
                         if (d.primaryTrend.size >= 2) MiniSparkline(d.primaryTrend, Modifier.width(64.dp).height(32.dp))
@@ -254,8 +258,8 @@ fun HomeDashboard(vm: GameViewModel) {
                     }
                     vm.getGoalProgress(d.primary)?.let { gp ->
                         Spacer(Modifier.height(14.dp))
-                        Text("🎯 ${S.seasonGoal}", style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        IconLabel(AppIcons.Target, S.seasonGoal, style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, iconSize = 14.dp, gap = 4.dp)
                         Spacer(Modifier.height(6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             @Suppress("DEPRECATION")
@@ -283,8 +287,8 @@ fun GoalCard(vm: GameViewModel, player: String) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("🎯 ${S.seasonGoal}", style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                IconLabel(AppIcons.Target, S.seasonGoal, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold)
                 if (progress != null) {
                     TextButton(onClick = { editing = true }) { Text(S.editGoal) }
                     TextButton(onClick = { vm.clearGoal(player) }) { Text(S.clearGoal) }
@@ -332,9 +336,9 @@ fun GoalSettingDialog(initial: Int, onConfirm: (Int) -> Unit, onDismiss: () -> U
                 Text(S.goalRoundsTarget, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    FilledIconButton(onClick = { target = (target - 1).coerceAtLeast(1) }) { Icon(AppIcons.Remove, null) }
+                    FilledIconButton(onClick = { target = (target - 1).coerceAtLeast(1) }) { Icon(AppIcons.Remove, S.oneLess) }
                     Text("$target", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    FilledIconButton(onClick = { target += 1 }) { Icon(AppIcons.Add, null) }
+                    FilledIconButton(onClick = { target += 1 }) { Icon(AppIcons.Add, S.oneMore) }
                 }
             }
         },
@@ -349,11 +353,17 @@ fun OnThisDayCard(game: GameRecord, onOpen: () -> Unit) {
     Card(onClick = onOpen, modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceHigh)) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("📅", fontSize = 22.sp); Spacer(Modifier.width(12.dp))
+            Icon(AppIcons.Calendar, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("${S.onThisDay} · ${Fmt.roundDate(game)}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text("${game.courseName} — 🏆 ${winner?.name ?: ""}", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${game.courseName} — ", Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    IconLabel(AppIcons.Trophy, winner?.name ?: "", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, iconSize = 14.dp, gap = 2.dp,
+                        iconDescription = S.winner)
+                }
             }
             Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }

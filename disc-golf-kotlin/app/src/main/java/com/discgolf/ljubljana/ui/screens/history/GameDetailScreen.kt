@@ -120,7 +120,6 @@ fun GameDetailScreen(vm: GameViewModel) {
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
             val sorted = game.players.sortedBy { it.total }
-            val emojis = listOf("🥇", "🥈", "🥉")
             sorted.forEachIndexed { i, p ->
                 Card(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                     colors = CardDefaults.cardColors(
@@ -134,7 +133,7 @@ fun GameDetailScreen(vm: GameViewModel) {
                             }
                         },
                         leadingContent = {
-                            if (i < 3) Text(emojis[i], fontSize = 22.sp)
+                            if (i < 3) PlaceMedal(i + 1)
                             else Text("  ${i + 1}.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         },
                         trailingContent = { RatingBadge(p.rating.overall) },

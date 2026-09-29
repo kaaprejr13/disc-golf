@@ -23,15 +23,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -49,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.discgolf.ljubljana.ui.theme.AppIcons
 import com.discgolf.ljubljana.ui.theme.Manrope
 import com.discgolf.ljubljana.ui.theme.NumberStyles
 import com.discgolf.ljubljana.ui.theme.Space
@@ -57,19 +49,18 @@ import com.discgolf.ljubljana.ui.theme.Space
 enum class DgTab { HOME, PLAY, STATS, CREW }
 
 /**
- * Tab icons, in ONE place so the custom icon set can replace them without touching the bar.
- * Selected tabs use the filled glyph: a shape change, so the active tab is not told by colour
- * alone (Neon and Sun have no pill behind it).
+ * Tab icons, in ONE place. Selected tabs use the filled glyph: a shape change, so the active tab
+ * is not told by colour alone (Neon and Sun have no pill behind it). Stats has no filled form in
+ * Material Symbols (its bars are already solid), so there the bolder label carries the change.
  */
-private class TabIcons(val selected: ImageVector, val unselected: ImageVector)
-
-private val tabIcons: Map<DgTab, TabIcons> = mapOf(
-    DgTab.HOME to TabIcons(Icons.Filled.Home, Icons.Outlined.Home),
-    // A disc seen from above, like the target glyph on the canvas.
-    DgTab.PLAY to TabIcons(Icons.Filled.Album, Icons.Outlined.Album),
-    DgTab.STATS to TabIcons(Icons.Filled.BarChart, Icons.Outlined.BarChart),
-    DgTab.CREW to TabIcons(Icons.Filled.Group, Icons.Outlined.Group),
-)
+@Composable
+private fun DgTab.icon(selected: Boolean): ImageVector = when (this) {
+    DgTab.HOME -> if (selected) AppIcons.HomeFilled else AppIcons.Home
+    // A disc seen from above, like the ring-and-centre glyph on the canvas.
+    DgTab.PLAY -> if (selected) AppIcons.DiscFilled else AppIcons.Disc
+    DgTab.STATS -> AppIcons.Stats
+    DgTab.CREW -> if (selected) AppIcons.CrewFilled else AppIcons.Crew
+}
 
 private fun DgTab.label(): String = when (this) {
     DgTab.HOME -> DsStrings.tabHome
@@ -135,7 +126,6 @@ private fun TabItem(tab: DgTab, selected: Boolean, look: DsLook, onClick: () -> 
         look == DsLook.DAYLIGHT -> scheme.onPrimaryContainer
         else -> scheme.primary
     }
-    val icons = tabIcons.getValue(tab)
     Column(
         modifier = modifier
             .heightIn(min = if (look == DsLook.SUN) 72.dp else 64.dp)
@@ -154,7 +144,7 @@ private fun TabItem(tab: DgTab, selected: Boolean, look: DsLook, onClick: () -> 
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = if (selected) icons.selected else icons.unselected,
+                imageVector = tab.icon(selected),
                 contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(if (look == DsLook.SUN) 26.dp else 24.dp),

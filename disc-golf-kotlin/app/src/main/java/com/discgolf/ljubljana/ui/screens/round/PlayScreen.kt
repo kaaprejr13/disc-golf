@@ -71,6 +71,7 @@ import androidx.core.content.FileProvider
 import com.discgolf.ljubljana.data.*
 import com.discgolf.ljubljana.ui.charts.*
 import com.discgolf.ljubljana.ui.components.*
+import com.discgolf.ljubljana.ui.components.ds.ScoreStrings
 import com.discgolf.ljubljana.ui.screens.course.*
 import com.discgolf.ljubljana.ui.screens.history.*
 import com.discgolf.ljubljana.ui.screens.home.*
@@ -104,10 +105,11 @@ fun LiveStandingsCard(vm: GameViewModel) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
-                Text("📊 ${S.standings}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f))
+                IconLabel(AppIcons.Standings, S.standings, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold)
                 val leader = ranks[0]; val lr = vm.totalScore(leader) - parSoFar
-                Text("🥇 $leader ", style = MaterialTheme.typography.bodySmall)
+                PlaceMedal(1, size = 18.dp)
+                Text(" $leader ", style = MaterialTheme.typography.bodySmall)
                 Text(formatRelPar(lr), style = MaterialTheme.typography.bodySmall, color = relParColor(lr), fontWeight = FontWeight.Bold)
                 Icon(if (expanded) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(20.dp))
             }
@@ -139,9 +141,9 @@ fun LiveStandingsCard(vm: GameViewModel) {
                     if (best != null) {
                         val ghostPace = Math.round(best.toFloat() / totalHoles * played)
                         val diff = vm.totalScore(ranks[0]) - ghostPace
-                        Text("🎯 ${S.ghostRecord}: ${if (diff > 0) "+$diff" else if (diff < 0) "$diff" else "="}",
-                            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                            color = relParColor(diff), modifier = Modifier.padding(top = 2.dp))
+                        IconLabel(AppIcons.Target, "${S.ghostRecord}: ${if (diff > 0) "+$diff" else if (diff < 0) "$diff" else "="}",
+                            Modifier.padding(top = 2.dp), style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold, color = relParColor(diff), iconSize = 14.dp, gap = 4.dp)
                     }
                 }
             }
@@ -212,8 +214,9 @@ fun PlayScreen(vm: GameViewModel) {
                             fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onTertiaryContainer)
                         if (mode == ChallengerMode.JOKER_HOLES && state.currentHole in state.jokerHoles) {
                             Spacer(Modifier.width(6.dp))
-                            Text("🃏 JOKER!", style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                            IconLabel(AppIcons.Joker, "JOKER!", style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error,
+                                iconSize = 16.dp, gap = 4.dp)
                         }
                     }
                 }
@@ -256,7 +259,7 @@ fun PlayScreen(vm: GameViewModel) {
                         FilledIconButton(onClick = { vm.updateHoleScore(player, -1) },
                             modifier = Modifier.size(40.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                            Icon(AppIcons.Remove, null, Modifier.size(20.dp))
+                            Icon(AppIcons.Remove, ScoreStrings.decreaseScore(player), Modifier.size(20.dp))
                         }
                         Column(Modifier.width(52.dp).clip(RoundedCornerShape(8.dp)).clickable { pickerPlayer = player },
                             horizontalAlignment = Alignment.CenterHorizontally) {
@@ -282,7 +285,7 @@ fun PlayScreen(vm: GameViewModel) {
                         FilledIconButton(onClick = { vm.updateHoleScore(player, 1) },
                             modifier = Modifier.size(40.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                            Icon(AppIcons.Add, null, Modifier.size(20.dp))
+                            Icon(AppIcons.Add, ScoreStrings.increaseScore(player), Modifier.size(20.dp))
                         }
                     }
                 }
