@@ -53,6 +53,7 @@ data class GameState(
     val jokerHoles: List<Int> = emptyList(), // for JOKER_HOLES mode
     val playingHoles: List<HoleData> = emptyList(), // actual holes being played
     val halfRound: String? = null, // null=full, "first", "second", "reverse"
+    val setupFormat: RoundFormat = RoundFormat.FULL, // the new-round screen's format choice
     // Persistent data
     val courses: List<CourseData> = emptyList(),
     val savedPlayers: List<String> = emptyList(),
@@ -457,16 +458,67 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     // ── Game Setup ───────────────────────────────────────────────────────
 
-    fun selectCourse(course: CourseData) {
-        _state.value = _state.value.copy(
-            activeCourse = course, players = emptyList(),
-            challengerMode = null, jokerHoles = emptyList(),
-            playingHoles = course.holes, halfRound = null,
+    // The new-round screen edits a draft: course, format, challenger rule and players. The
+    // rules are pure (data/RoundSetup.kt); the draft lives in the same fields the round uses,
+    // and randomizeOrder/startGame turn it into the round.
+
+    /** Give the new-round screen a draft when there is none (or its course is gone). */
+    fun prepareNewRound() {
+        val s = _state.value
+        if (s.activeCourse != null && s.courses.any { it.id == s.activeCourse.id }) return
+        val course = defaultCourse(s.gameHistory, s.courses) ?: return
+        _state.value = s.copy(
+            activeCourse = course, setupFormat = RoundFormat.FULL, challengerMode = null,
+            players = listOfNotNull(s.primaryPlayer?.takeIf { it in s.savedPlayers }),
             predictions = emptyMap(),
-            // Choosing to set up a new game dismisses any stale resume offer, so a
-            // later "Resume" can't load an older round over the one being started.
-            resumable = null
-        ).goTo(Screen.GAME_MODE)
+        ).replanned()
+    }
+
+    /** Re-derive the holes (and joker holes) from the draft's course, format and rule. */
+    private fun GameState.replanned(): GameState {
+        val course = activeCourse ?: return this
+        val plan = planRound(course, setupFormat, challengerMode)
+        return copy(playingHoles = plan.holes, halfRound = plan.halfRound, jokerHoles = plan.jokerHoles)
+    }
+
+    fun setSetupCourse(course: CourseData) {
+        val s = _state.value
+        val format = if (s.setupFormat in formatsFor(course)) s.setupFormat else RoundFormat.FULL
+        _state.value = s.copy(activeCourse = course, setupFormat = format).replanned()
+    }
+
+    fun setFormat(format: RoundFormat) {
+        _state.value = _state.value.copy(setupFormat = format).replanned()
+    }
+
+    /** The challenger switch: on rolls a random rule, off plays a normal round. */
+    fun setChallenger(on: Boolean) {
+        _state.value = _state.value.copy(challengerMode = if (on) ChallengerMode.rollChallenger() else null).replanned()
+    }
+
+    /** Roll a different rule than the one showing. */
+    fun rerollChallenger() {
+        val s = _state.value
+        val pool = ChallengerMode.CHALLENGER_POOL - listOfNotNull(s.challengerMode)
+        _state.value = s.copy(challengerMode = pool.random()).replanned()
+    }
+
+    fun togglePlayer(name: String) {
+        val s = _state.value
+        _state.value = s.copy(players = if (name in s.players) s.players - name else s.players + name)
+    }
+
+    /** "Same as last time": the newest round's course and players, a normal full round. */
+    fun rematchLineup(): Rematch? = _state.value.let { lastRematch(it.gameHistory, it.savedPlayers) }
+
+    fun rematch() {
+        val s = _state.value
+        val r = lastRematch(s.gameHistory, s.savedPlayers) ?: return
+        val course = s.courses.find { it.id == r.courseId } ?: s.activeCourse ?: return
+        _state.value = s.copy(
+            activeCourse = course, players = r.players, setupFormat = RoundFormat.FULL, challengerMode = null,
+        ).replanned()
+        randomizeOrder()
     }
 
     /** Record/clear a player's pre-round podium prediction (winner + last place). */
@@ -478,54 +530,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             cur[predictor] = PodiumPick(winner, loser)
             _state.value = _state.value.copy(predictions = cur)
         }
-    }
-
-    fun chooseNormalMode(half: String? = null) {
-        val course = _state.value.activeCourse ?: return
-        val mid = course.totalHoles / 2
-        val holes = when (half) {
-            "first" -> course.holes.take(mid)
-            "second" -> course.holes.drop(mid)
-            else -> course.holes
-        }
-        _state.value = _state.value.copy(
-            challengerMode = null, jokerHoles = emptyList(),
-            playingHoles = holes, halfRound = half
-        ).goTo(Screen.SETUP)
-    }
-
-    fun chooseChallengerMode() {
-        val course = _state.value.activeCourse ?: return
-        val rolled = ChallengerMode.rollChallenger()
-        val mid = course.totalHoles / 2
-        val holes = if (rolled == ChallengerMode.REVERSE_NINE) {
-            course.holes.drop(mid) + course.holes.take(mid)
-        } else course.holes
-        val jokers = if (rolled == ChallengerMode.JOKER_HOLES) {
-            (1..holes.size).shuffled().take(3).sorted()
-        } else emptyList()
-        val half = if (rolled == ChallengerMode.REVERSE_NINE) "reverse" else null
-        _state.value = _state.value.copy(
-            challengerMode = rolled, jokerHoles = jokers,
-            playingHoles = holes, halfRound = half
-        ).goTo(Screen.SETUP)
-    }
-
-    fun rerollChallenger() {
-        val course = _state.value.activeCourse ?: return
-        val rolled = ChallengerMode.rollChallenger()
-        val mid = course.totalHoles / 2
-        val holes = if (rolled == ChallengerMode.REVERSE_NINE) {
-            course.holes.drop(mid) + course.holes.take(mid)
-        } else course.holes
-        val jokers = if (rolled == ChallengerMode.JOKER_HOLES) {
-            (1..holes.size).shuffled().take(3).sorted()
-        } else emptyList()
-        val half = if (rolled == ChallengerMode.REVERSE_NINE) "reverse" else null
-        _state.value = _state.value.copy(
-            challengerMode = rolled, jokerHoles = jokers,
-            playingHoles = holes, halfRound = half
-        )
     }
 
     fun addPlayer(name: String) {
@@ -543,21 +547,32 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.copy(players = _state.value.players - name)
     }
 
+    /** "Next: tee order": a random tee order for the draft's players. */
     fun randomizeOrder() {
         val s = _state.value
-        // In pair challenger modes, randomly group the players into teams of two
-        // (one team of three if the count is odd) and play them as single units —
-        // they share one score per hole. Otherwise just shuffle individuals.
-        val units = if (s.challengerMode?.isPairs == true && s.players.size >= 2) {
-            buildRandomPairs(s.players)
-        } else {
-            s.players.shuffled()
+        if (s.activeCourse == null || s.playingHoles.isEmpty() || s.players.size < minPlayers(s.challengerMode)) return
+        _state.value = s.withShuffledOrder().goTo(Screen.ORDER)
+    }
+
+    /** "Shuffle again" on the tee order. */
+    fun reshuffle() {
+        _state.value = _state.value.withShuffledOrder()
+    }
+
+    // In pair challenger modes, randomly group the players into teams of two (one team of three
+    // if the count is odd) and play them as single units — they share one score per hole.
+    // Otherwise just shuffle individuals. Predictions only survive among the same players.
+    private fun GameState.withShuffledOrder(): GameState {
+        val units = if (challengerMode?.isPairs == true && players.size >= 2) buildRandomPairs(players) else players.shuffled()
+        val keep = predictions.filter { (who, pick) ->
+            who in players && (pick.winner.isBlank() || pick.winner in players) && (pick.loser.isBlank() || pick.loser in players)
         }
-        _state.value = s.copy(
+        return copy(
             throwOrder = units,
             scores = units.associateWith { emptyList() },
-            throwOrderHistory = emptyList()
-        ).goTo(Screen.ORDER)
+            throwOrderHistory = emptyList(),
+            predictions = keep,
+        )
     }
 
     /** Randomly partition players into teams of two ("A & B"), with one trio if odd. */

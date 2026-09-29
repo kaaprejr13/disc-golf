@@ -18,7 +18,7 @@ class NavigationTest {
 
     @Test fun tabsStartOnTheirOwnScreen() {
         assertEquals(HOME, Tab.HOME.root)
-        assertEquals(SELECT_COURSE, Tab.PLAY.root)
+        assertEquals(NEW_ROUND, Tab.PLAY.root)
         assertEquals(LEADERBOARD, Tab.STATS.root) // the canvas' Stats tab lands on the table
         assertEquals(CREW, Tab.CREW.root)
         val start = TabNav()
@@ -54,7 +54,7 @@ class NavigationTest {
         // Resume round on Home lands in Play; History from the match report lands in Stats.
         val resumed = TabNav().go(PLAY)
         assertEquals(Tab.PLAY, resumed.tab)
-        assertEquals(listOf(SELECT_COURSE, PLAY), resumed.screens)
+        assertEquals(listOf(NEW_ROUND, PLAY), resumed.screens)
         assertEquals(listOf(HOME), resumed.screensOf(Tab.HOME))
         // A tab left mid-way is started over, not appended to.
         val stale = TabNav().select(Tab.STATS).go(PLAYER_DETAIL).select(Tab.HOME)
@@ -101,16 +101,16 @@ class NavigationTest {
 
     // ── The round ──────────────────────────────────────────────────────────
 
-    private val round = TabNav().go(SELECT_COURSE).go(GAME_MODE).go(SETUP).go(ORDER).go(PLAY)
+    private val round = TabNav().go(NEW_ROUND).go(ORDER).go(PLAY)
 
     @Test fun roundFlowStaysInPlayAndDoesNotGrowPerHole() {
         assertEquals(Tab.PLAY, round.tab)
-        assertEquals(listOf(SELECT_COURSE, GAME_MODE, SETUP, ORDER, PLAY), round.screens)
+        assertEquals(listOf(NEW_ROUND, ORDER, PLAY), round.screens)
         // Holes are saved on the hole screen itself: the stack doesn't change from hole to hole.
         val next = round.go(PLAY, Nav.REPLACE)
         assertEquals(round.screens, next.screens)
         val done = next.go(SUMMARY, Nav.RESET)
-        assertEquals(listOf(SELECT_COURSE, SUMMARY), done.screens)
+        assertEquals(listOf(NEW_ROUND, SUMMARY), done.screens)
     }
 
     @Test fun backMidRoundIsTheScreensToAsk() {
@@ -120,10 +120,10 @@ class NavigationTest {
     }
 
     @Test fun backOnHoleOneReturnsToTheTeeOrder() {
-        assertEquals(listOf(SELECT_COURSE, GAME_MODE, SETUP, ORDER), round.backFrom(currentHole = 1).nav().screens)
+        assertEquals(listOf(NEW_ROUND, ORDER), round.backFrom(currentHole = 1).nav().screens)
         // A resumed round never saw the tee order: it replaces the hole screen.
         val resumed = TabNav().go(PLAY)
-        assertEquals(listOf(SELECT_COURSE, ORDER), resumed.backFrom(currentHole = 1).nav().screens)
+        assertEquals(listOf(NEW_ROUND, ORDER), resumed.backFrom(currentHole = 1).nav().screens)
         assertTrue(resumed.shellTakesBack(currentHole = 1))
     }
 
@@ -132,7 +132,7 @@ class NavigationTest {
         val home = report.backFrom(currentHole = 18).nav()
         assertEquals(Tab.HOME, home.tab)
         assertEquals(listOf(HOME), home.screens)
-        assertEquals(listOf(SELECT_COURSE), home.screensOf(Tab.PLAY))   // next Play tap: new setup
+        assertEquals(listOf(NEW_ROUND), home.screensOf(Tab.PLAY))   // next Play tap: new setup
         // A player opened from the report goes back to the report first.
         val player = report.go(PLAYER_DETAIL)
         assertEquals(SUMMARY, player.backFrom(currentHole = 18).nav().screen)

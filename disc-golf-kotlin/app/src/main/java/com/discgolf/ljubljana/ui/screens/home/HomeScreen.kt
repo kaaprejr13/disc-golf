@@ -149,7 +149,7 @@ fun HomeScreen(vm: GameViewModel) {
 
         onThisDay?.let { g -> OnThisDayCard(g) { vm.selectGame(g) } }
 
-        Button(onClick = { vm.navigateTo(Screen.SELECT_COURSE) }, Modifier.fillMaxWidth().height(56.dp)) {
+        Button(onClick = { vm.navigateTo(Screen.NEW_ROUND) }, Modifier.fillMaxWidth().height(56.dp)) {
             Icon(AppIcons.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
             Text(S.newGame, style = MaterialTheme.typography.labelLarge)
         }

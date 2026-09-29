@@ -260,7 +260,7 @@ object S {
     fun moAgo(mo: Long) = monthsAgo(mo)
 
     // ── Select Course ────────────────────────────────────────────────────
-    val chooseCourse get() = tr("Choose a Course", "Izberi igrišče")
+    val chooseCourse get() = tr("Choose a course", "Izberi igrišče")
 
     // ── Setup ────────────────────────────────────────────────────────────
     val randomizeOrder get() = tr("Randomize Starting Order", "Naključni vrstni red")
@@ -625,6 +625,48 @@ object S {
     )
     val aceYes get() = tr("Yes — ace!", "Ja — as!")
     val aceOops get() = tr("Oops, fix it", "Ups, popravi")
+
+    // ── New round (Play setup) ──────────────────────────────────────────
+    val newRound get() = tr("New round", "Nov krog")
+    val changeCourse get() = tr("Change course", "Zamenjaj igrišče")
+    val noCoursesBody get() = tr("Add the course you play and its holes, and rounds can start.", "Dodaj igrišče, kjer igrate, in njegove luknje — potem lahko začnete krog.")
+    val addCourse get() = tr("Add a course", "Dodaj igrišče")
+    val newPlayerTitle get() = tr("New player", "Nov igralec")
+    fun courseLine(name: String, holes: Int, par: Int) = "$name · ${holes(holes)} · par $par"
+    val rematchTitle get() = tr("Same as last time", "Kot zadnjič")
+    val rematch get() = tr("Rematch", "Revanša")
+    val format get() = tr("Format", "Format")
+    fun formatFull(n: Int) = tr("Full $n", "Vseh $n")
+    fun formatFront(n: Int) = tr("Front $n", "Prvih $n")
+    fun formatBack(n: Int) = tr("Back $n", "Zadnjih $n")
+    val formatReverse get() = tr("Reverse", "Obratno")
+    fun parShort(par: Int) = "par $par"
+    val notCountedNote get() = tr("Half and reverse rounds don't count toward stats.", "Polovični in obratni krogi se ne štejejo v statistiko.")
+    val challengerNote get() = tr("Challenger rounds don't count toward stats.", "Izzivalni krogi se ne štejejo v statistiko.")
+    val challenger get() = tr("Challenger", "Izziv")
+    val optional get() = tr("Optional", "Izbirno")
+    val playWithChallenger get() = tr("Play with a challenger", "Igraj z izzivom")
+    val rerollChallenger get() = tr("Reroll challenger", "Izžrebaj drug izziv")
+    fun playingCount(n: Int) = tr("$n playing", "Igra: $n")
+    val nextTeeOrder get() = tr("Next: tee order", "Naprej: vrstni red")
+    fun needPlayers(min: Int) = if (min >= 2) tr("Pick at least 2 players — this rule plays in pairs.", "Izberi vsaj 2 igralca — ta izziv se igra v parih.")
+        else tr("Pick who's playing.", "Izberi, kdo igra.")
+    val selected get() = tr("selected", "izbran")
+    val notSelected get() = tr("not selected", "ni izbran")
+
+    // Tee order & predictions
+    val teeOrderTitle get() = tr("Tee order & predictions", "Vrstni red in napovedi")
+    val teeOrderOnly get() = tr("Tee order", "Vrstni red")
+    val shuffleAgain get() = tr("Shuffle again", "Premešaj znova")
+    val teesOffFirst get() = tr("Tees off first", "Začne prvi")
+    val predictions get() = tr("Predictions", "Napovedi")
+    fun isPicking(name: String) = tr("$name is picking", "Napoveduje: $name")
+    fun picksOf(name: String) = tr("$name's picks", "Napovedi: $name")
+    val whoWins get() = tr("Who wins?", "Kdo zmaga?")
+    val whoLast get() = tr("Who finishes last?", "Kdo bo zadnji?")
+    val revealedOnReport get() = tr("Revealed on the match report.", "Razkrito ob koncu kroga.")
+    val teeOff get() = tr("Tee off", "Začni")
+    fun predictionsDone(done: Int, total: Int) = tr("$done of $total picked", "Napovedi: $done od $total")
 
     // A new round while one is unfinished
     val unfinishedTitle get() = tr("Unfinished round", "Nedokončan krog")

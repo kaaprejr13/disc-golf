@@ -135,8 +135,7 @@ private val SelfScrolling = setOf(
     Screen.HISTORY, Screen.GAME_DETAIL, Screen.PLAYER_DETAIL, Screen.COURSE_STATS, Screen.LEADERBOARD,
     Screen.HEAD_TO_HEAD, Screen.SEASON_WRAPPED, Screen.CREW,
     Screen.MANAGE_COURSES, Screen.EDIT_COURSE, Screen.MANAGE_PLAYERS, Screen.TRASH,
-    Screen.GAME_MODE,
-    Screen.PLAY, Screen.ORDER,
+    Screen.NEW_ROUND, Screen.PLAY, Screen.ORDER,
 )
 
 @Composable
@@ -154,10 +153,8 @@ private fun ScreenContent(screen: Screen, vm: GameViewModel) {
             Screen.EDIT_COURSE -> EditCourseScreen(vm)
             Screen.MANAGE_PLAYERS -> ManagePlayersScreen(vm)
             Screen.TRASH -> TrashScreen(vm)
-            Screen.SELECT_COURSE -> SelectCourseScreen(vm)
-            Screen.GAME_MODE -> GameModeScreen(vm)
-            Screen.SETUP -> SetupScreen(vm)
-            Screen.ORDER -> OrderScreen(vm)
+            Screen.NEW_ROUND -> NewRoundRoute(vm)
+            Screen.ORDER -> TeeOrderRoute(vm)
             Screen.PLAY -> HoleRoute(vm)
             Screen.SUMMARY -> SummaryScreen(vm)
             Screen.HISTORY -> HistoryScreen(vm)

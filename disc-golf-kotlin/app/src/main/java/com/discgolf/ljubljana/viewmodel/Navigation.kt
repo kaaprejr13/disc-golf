@@ -6,7 +6,7 @@ import com.discgolf.ljubljana.data.Screen
 internal enum class Nav {
     /** Add the screen — or, if it's already further down, pop back to it (so "up" never loops). */
     PUSH,
-    /** Swap the top screen (the in-round PLAY ⇄ ORDER_NEXT hops). */
+    /** Swap the top screen (a resumed round's hole screen becomes the tee order on back). */
     REPLACE,
     /** Start the tab over from its root with just this screen on top (a finished round). */
     RESET
@@ -21,7 +21,7 @@ enum class Tab { HOME, PLAY, STATS, CREW }
 internal val Tab.root: Screen
     get() = when (this) {
         Tab.HOME -> Screen.HOME
-        Tab.PLAY -> Screen.SELECT_COURSE
+        Tab.PLAY -> Screen.NEW_ROUND
         // The canvas' Stats tab lands on the season table.
         Tab.STATS -> Screen.LEADERBOARD
         Tab.CREW -> Screen.CREW
@@ -35,7 +35,7 @@ internal val Tab.root: Screen
 internal val Screen.homeTab: Tab?
     get() = when (this) {
         Screen.HOME, Screen.SETTINGS -> Tab.HOME
-        Screen.SELECT_COURSE, Screen.GAME_MODE, Screen.SETUP, Screen.ORDER,
+        Screen.NEW_ROUND, Screen.ORDER,
         Screen.PLAY, Screen.SUMMARY -> Tab.PLAY
         Screen.LEADERBOARD, Screen.HISTORY, Screen.SEASON_WRAPPED -> Tab.STATS
         Screen.CREW -> Tab.CREW

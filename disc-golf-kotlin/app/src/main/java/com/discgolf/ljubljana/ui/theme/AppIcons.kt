@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.discgolf.ljubljana.R
+import com.discgolf.ljubljana.data.ChallengerMode
 import com.discgolf.ljubljana.data.S
 import java.util.concurrent.ConcurrentHashMap
 
@@ -110,6 +111,17 @@ object AppIcons {
     val Joker: ImageVector @Composable get() = glyph(R.drawable.ic_sym_playing_cards)
     /** Pairs formats (best/worst disc). */
     val Pairs: ImageVector @Composable get() = glyph(R.drawable.ic_sym_handshake)
+    /** Challenger rules that have no other icon (the modes' emoji are gone). */
+    val OffHand: ImageVector @Composable get() = glyph(R.drawable.ic_sym_back_hand)
+    val ThumbUp: ImageVector @Composable get() = glyph(R.drawable.ic_sym_thumb_up)
+    val WorstDisc: ImageVector @Composable get() = glyph(R.drawable.ic_sym_sentiment_very_dissatisfied)
+    val Alternate: ImageVector @Composable get() = glyph(R.drawable.ic_sym_swap_horiz)
+    val UpsideDown: ImageVector @Composable get() = glyph(R.drawable.ic_sym_flip)
+    val Hype: ImageVector @Composable get() = glyph(R.drawable.ic_sym_campaign)
+    val Blind: ImageVector @Composable get() = glyph(R.drawable.ic_sym_visibility_off)
+    val Baseball: ImageVector @Composable get() = glyph(R.drawable.ic_sym_sports_baseball)
+    val Flamingo: ImageVector @Composable get() = glyph(R.drawable.ic_sym_sports_gymnastics)
+    val Spin: ImageVector @Composable get() = glyph(R.drawable.ic_sym_360)
     /** Aim / goal: season goal, normal game, record pace, attack holes. */
     val Target: ImageVector @Composable get() = glyph(R.drawable.ic_sym_target)
     /** Sun theme (glare mode) toggle. */
@@ -246,3 +258,24 @@ fun PlaceMedal(place: Int, modifier: Modifier = Modifier, size: Dp = 28.dp) {
         else Text("$place.", style = digitStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
     }
 }
+
+/** The icon for a challenger rule, in place of the mode's emoji. */
+val ChallengerMode.icon: ImageVector
+    @Composable get() = when (this) {
+        ChallengerMode.NORMAL -> AppIcons.Target
+        ChallengerMode.PUTTERS_ONLY -> AppIcons.Disc
+        ChallengerMode.OFF_HAND -> AppIcons.OffHand
+        ChallengerMode.BEST_DISC -> AppIcons.ThumbUp
+        ChallengerMode.WORST_DISC -> AppIcons.WorstDisc
+        ChallengerMode.ALTERNATING -> AppIcons.Alternate
+        ChallengerMode.ONE_DISC -> AppIcons.FirstHalf
+        ChallengerMode.DOUBLES_OR_NOTHING -> AppIcons.Dice
+        ChallengerMode.JOKER_HOLES -> AppIcons.Joker
+        ChallengerMode.REVERSE_NINE -> AppIcons.Reverse
+        ChallengerMode.UPSIDE_DOWN -> AppIcons.UpsideDown
+        ChallengerMode.HYPE_MAN -> AppIcons.Hype
+        ChallengerMode.BLIND_LEAD -> AppIcons.Blind
+        ChallengerMode.BASEBALL_START -> AppIcons.Baseball
+        ChallengerMode.FLAMINGO -> AppIcons.Flamingo
+        ChallengerMode.THREE_SIXTY -> AppIcons.Spin
+    }
