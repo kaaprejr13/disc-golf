@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Night window theme: a dark parent and the Neon ground, so a dark launch never flashes
+        white before Compose draws. Light bar icons on the dark ground, like DiscGolfTheme.
+    -->
+    <style name="Theme.DiscGolf" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/dg_ground</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- Splash on the dark ground (dg_ground is the night value here); light bar icons. -->
+    <style name="Theme.DiscGolf.Starting" parent="Base.Theme.DiscGolf.Starting">
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

@@ -93,6 +93,10 @@ class StatsEngineGoldenTest {
         val dream = mapOf("Aleks" to 52, "Bert" to 63, "Bodo" to 58, "Jason" to 64, "Jesse" to 84, "Ted" to 62, "Vasko" to 72)
         dream.forEach { (p, t) -> assertEquals(p, t, engine.getDreamRound(p, DEFAULT_COURSE.id)!!.dreamTotal) }
         assertEquals(61, engine.getCourseBestTotal(DEFAULT_COURSE.id))
+        // Aleks shot 61 in the first round and again later: the record stays with the first.
+        val lowest = engine.getCourseRecords(DEFAULT_COURSE.id).first()
+        val firstRound = engine.history.minBy { it.id }
+        assertEquals("Aleks" to Fmt.roundDate(firstRound), lowest.holder to lowest.date)
     }
 
     @Test fun ratingsSitOnTheCalibratedScale() {

@@ -168,10 +168,10 @@ fun HistoryScreen(vm: GameViewModel) {
                             Spacer(Modifier.height(12.dp))
                             Row(Modifier.fillMaxWidth()) {
                                 StatItem(S.games.replaceFirstChar { it.uppercase() }, "${s.games}", Modifier.weight(1f))
-                                StatItem(S.avg, "%.1f".format(s.avgScore), Modifier.weight(1f))
+                                StatItem(S.avg, Fmt.decimal(s.avgScore, 1), Modifier.weight(1f))
                                 StatItem("${S.avg} ±", formatRelPar(s.avgRelPar.toInt()), Modifier.weight(1f),
                                     valueColor = relParColor(s.avgRelPar.toInt()))
-                                StatItem(S.bestDgr, "%.2f".format(s.bestRating), Modifier.weight(1f),
+                                StatItem(S.bestDgr, Fmt.dgr(s.bestRating), Modifier.weight(1f),
                                     valueColor = ratingColor(s.bestRating))
                             }
                         }
@@ -220,7 +220,7 @@ fun GameHistoryCard(game: GameRecord, vm: GameViewModel) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(game.date, style = MaterialTheme.typography.labelMedium,
+                        Text(Fmt.roundDate(game), style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (game.challengerMode != null) {
                             Surface(

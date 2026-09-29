@@ -138,7 +138,7 @@ fun HomeScreen(vm: GameViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Text(S.discGolf, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text("${state.courses.size} ${S.courses} · ${state.savedPlayers.size} ${S.players}",
+                Text("${S.courses(state.courses.size)} · ${S.players(state.savedPlayers.size)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
             }
@@ -194,8 +194,8 @@ fun HomeDashboard(vm: GameViewModel) {
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("%.2f".format(l.avgDgr), fontWeight = FontWeight.Bold, color = ratingColor(l.avgDgr))
-                            Text("${l.points} ${S.points} · ${l.wins} ${S.wins}",
+                            Text(Fmt.dgr(l.avgDgr), fontWeight = FontWeight.Bold, color = ratingColor(l.avgDgr))
+                            Text("${S.points(l.points)} · ${S.wins(l.wins)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -351,7 +351,7 @@ fun OnThisDayCard(game: GameRecord, onOpen: () -> Unit) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("📅", fontSize = 22.sp); Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("${S.onThisDay} · ${game.date}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("${S.onThisDay} · ${Fmt.roundDate(game)}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text("${game.courseName} — 🏆 ${winner?.name ?: ""}", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

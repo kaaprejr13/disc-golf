@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.discgolf.ljubljana.data.Fmt
 import com.discgolf.ljubljana.data.S
 import com.discgolf.ljubljana.data.ThemePref
 
@@ -57,16 +58,10 @@ fun ratingColor(rating: Float): Color = LocalScoreColors.current.forRating(ratin
 @Composable @ReadOnlyComposable
 fun formColor(form: Float): Color = LocalScoreColors.current.forForm(form)
 
-fun formatForm(form: Float): String {
-    val rounded = (form * 100).toInt() / 100f
-    return if (rounded >= 0) "+%.2f".format(rounded) else "%.2f".format(rounded)
-}
+/** Form delta to hundredths, truncated toward zero as before, so a flat ±0.009 reads "0.00". */
+fun formatForm(form: Float): String = Fmt.signed((form * 100).toInt() / 100f, 2)
 
-fun formatRelPar(diff: Int): String = when {
-    diff == 0 -> "E"
-    diff > 0 -> "+$diff"
-    else -> "$diff"
-}
+fun formatRelPar(diff: Int): String = Fmt.relPar(diff)
 
 fun holeName(score: Int, par: Int): String = when (score - par) {
     in Int.MIN_VALUE..-3 -> S.albatross

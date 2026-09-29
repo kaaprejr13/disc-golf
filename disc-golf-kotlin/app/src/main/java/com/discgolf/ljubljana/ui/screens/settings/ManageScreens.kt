@@ -107,7 +107,7 @@ fun ManageCoursesScreen(vm: GameViewModel) {
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceHigh)) {
                     ListItem(
                         headlineContent = { Text(course.name, fontWeight = FontWeight.SemiBold) },
-                        supportingContent = { Text("${course.totalHoles} ${S.holes} · ${S.par} ${course.totalPar}") },
+                        supportingContent = { Text("${S.holes(course.totalHoles)} · ${S.par} ${course.totalPar}") },
                         leadingContent = { CircleIcon(MaterialTheme.colorScheme.primaryContainer) {
                             Text("${course.totalHoles}", fontWeight = FontWeight.Bold, fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer) } },
@@ -158,7 +158,7 @@ fun EditCourseScreen(vm: GameViewModel) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(S.numberOfHoles, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text("${S.currentlyHoles} ${course.totalHoles} ${S.holes} · ${S.par} ${course.totalPar}",
+                            Text("${S.currentlyHoles} ${S.holes(course.totalHoles)} · ${S.par} ${course.totalPar}",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         FilledIconButton(onClick = { vm.updateEditingHoleCount(course.totalHoles - 1) },
@@ -329,7 +329,7 @@ fun ManagePlayersScreen(vm: GameViewModel) {
                                     headlineContent = { Text(player, fontWeight = FontWeight.Medium) },
                                     supportingContent = if (pStat != null) { {
                                         val formStr = if (pStat.latestForm != null) " · ${S.form}: ${formatForm(pStat.latestForm)}" else ""
-                                        Text("${pStat.games} ${S.games} · ${S.avg}: ${formatRelPar(pStat.avgRelPar.toInt())} · DGR: ${"%.2f".format(pStat.avgRating)}$formStr")
+                                        Text("${S.games(pStat.games)} · ${S.avg}: ${formatRelPar(pStat.avgRelPar.toInt())} · DGR: ${Fmt.dgr(pStat.avgRating)}$formStr")
                                     } } else null,
                                     leadingContent = {
                                         CircleIcon(MaterialTheme.colorScheme.tertiaryContainer, 36) {

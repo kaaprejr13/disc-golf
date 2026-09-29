@@ -135,7 +135,7 @@ fun TrashScreen(vm: GameViewModel) {
             LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                 item {
-                    Text("${sortedTrash.size} ${S.itemsInTrash}", style = MaterialTheme.typography.bodySmall,
+                    Text(S.itemsInTrash(sortedTrash.size), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
                 }
                 items(sortedTrash, key = { it.id }) { item -> TrashItemCard(item, vm) }
@@ -175,13 +175,8 @@ fun TrashItemCard(item: TrashedItem, vm: GameViewModel) {
     val typeLabel = when (item.type) {
         "player" -> S.player; "game" -> S.game; "course" -> S.course; else -> item.type
     }
-    val timeAgo = remember(item.deletedAt) {
-        val diff = System.currentTimeMillis() - item.deletedAt
-        val mins = diff / 60000; val hours = mins / 60; val days = hours / 24
-        when {
-            mins < 1 -> S.justNow; mins < 60 -> S.mAgo(mins); hours < 24 -> S.hAgo(hours)
-            days < 30 -> S.dAgo(days); else -> S.moAgo(days / 30)
-        }
+    val timeAgo = remember(item.deletedAt, S.lang) {
+        Fmt.relativeTime(System.currentTimeMillis(), item.deletedAt).replaceFirstChar { it.titlecase() }
     }
 
     var confirmDelete by remember { mutableStateOf(false) }

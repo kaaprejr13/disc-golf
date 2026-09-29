@@ -15,6 +15,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.discgolf.ljubljana.R
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
@@ -123,7 +124,9 @@ object Reminders {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            // The dragon-wing silhouette; the accent tints it (and the app name) fairway green.
+            .setSmallIcon(R.drawable.ic_stat_dragon)
+            .setColor(ContextCompat.getColor(ctx, R.color.dg_fairway))
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

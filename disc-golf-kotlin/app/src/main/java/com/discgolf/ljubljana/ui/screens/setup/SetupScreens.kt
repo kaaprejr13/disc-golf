@@ -120,9 +120,9 @@ fun SelectCourseScreen(vm: GameViewModel) {
                             Text(course.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                SuggestionChip(onClick = {}, label = { Text("${course.totalHoles} ${S.holes}") })
+                                SuggestionChip(onClick = {}, label = { Text(S.holes(course.totalHoles)) })
                                 SuggestionChip(onClick = {}, label = { Text("${S.par} ${course.totalPar}") })
-                                if (gc > 0) SuggestionChip(onClick = {}, label = { Text("$gc ${S.games}") })
+                                if (gc > 0) SuggestionChip(onClick = {}, label = { Text(S.games(gc)) })
                             }
                         }
                     }
@@ -157,7 +157,7 @@ fun GameModeScreen(vm: GameViewModel) {
                 Text(course.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SuggestionChip(onClick = {}, label = { Text("${course.totalHoles} ${S.holes}") })
+                    SuggestionChip(onClick = {}, label = { Text(S.holes(course.totalHoles)) })
                     SuggestionChip(onClick = {}, label = { Text("${S.par} ${course.totalPar}") })
                 }
             }
@@ -178,7 +178,7 @@ fun GameModeScreen(vm: GameViewModel) {
                     ListItem(
                         headlineContent = { Text(S.fullRound, fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer) },
-                        supportingContent = { Text("${course.totalHoles} ${S.holes} · ${S.par} ${course.totalPar}",
+                        supportingContent = { Text("${S.holes(course.totalHoles)} · ${S.par} ${course.totalPar}",
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)) },
                         leadingContent = { Text("⛳", fontSize = 28.sp) },
                         trailingContent = { Icon(AppIcons.Forward, null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
@@ -320,7 +320,7 @@ fun SetupScreen(vm: GameViewModel) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 12.dp)) {
                 val ph = state.playingHoles
-                SuggestionChip(onClick = {}, label = { Text("${ph.size} ${S.holes}") })
+                SuggestionChip(onClick = {}, label = { Text(S.holes(ph.size)) })
                 SuggestionChip(onClick = {}, label = { Text("${S.par} ${ph.sumOf { it.par }}") })
                 val halfLabel = when (state.halfRound) {
                     "first" -> S.firstHalf; "second" -> S.secondHalf; "reverse" -> "🔀"; else -> null
@@ -390,7 +390,7 @@ fun SetupScreen(vm: GameViewModel) {
                             headlineContent = { Text(player, fontWeight = FontWeight.Medium) },
                             supportingContent = if (pStat != null) { {
                                 val formStr = if (pStat.latestForm != null) " · ${S.form}: ${formatForm(pStat.latestForm)}" else ""
-                                Text("${S.avg}: ${formatRelPar(pStat.avgRelPar.toInt())} · ${pStat.games} ${S.games}$formStr")
+                                Text("${S.avg}: ${formatRelPar(pStat.avgRelPar.toInt())} · ${S.games(pStat.games)}$formStr")
                             } } else null,
                             leadingContent = {
                                 CircleIcon(MaterialTheme.colorScheme.primary, 36) {

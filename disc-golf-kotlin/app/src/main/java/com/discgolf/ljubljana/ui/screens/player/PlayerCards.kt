@@ -134,7 +134,7 @@ fun ConsistencyCard(cp: ConsistencyProfile) {
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth()) {
                 StatItem(S.typicalRange, "${formatRelPar(cp.bestRelPar)} … ${formatRelPar(cp.worstRelPar)}", Modifier.weight(1f))
-                StatItem("± SD", "%.1f".format(cp.stdDev), Modifier.weight(1f))
+                StatItem("± SD", Fmt.decimal(cp.stdDev, 1), Modifier.weight(1f))
             }
             if (cp.front9Avg != null && cp.back9Avg != null) {
                 Spacer(Modifier.height(12.dp))
@@ -162,7 +162,7 @@ fun DreamRoundCard(dream: DreamRound, avgTotal: Float) {
                 val gap = avgTotal - dream.dreamTotal
                 Column(horizontalAlignment = Alignment.End) {
                     Text(S.gapToDream, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("%.1f".format(gap), style = MaterialTheme.typography.titleMedium,
+                    Text(Fmt.decimal(gap, 1), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold, color = relParColor(Math.round(gap)))
                 }
             }
@@ -241,7 +241,7 @@ fun HoleTargetsCard(targets: List<HoleTarget>) {
                                     if (t.attack) Text("🎯", fontSize = 11.sp)
                                 }
                                 Text("${S.targetLabel} ${t.target}", style = MaterialTheme.typography.bodySmall)
-                                Text("🐦 ${Math.round(t.birdiePct * 100)}%", fontSize = 10.sp, color = ScoreBirdie)
+                                Text("🐦 ${Fmt.percent(t.birdiePct)}", fontSize = 10.sp, color = ScoreBirdie)
                             }
                         }
                     }
@@ -265,9 +265,9 @@ fun HoleHighlightRow(label: String, perf: PlayerHolePerf, accent: Color) {
             Text("${S.hole} ${perf.number} · ${S.par} ${perf.par}", style = MaterialTheme.typography.bodyMedium)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text("%.1f".format(perf.avgScore), fontWeight = FontWeight.Bold)
+            Text(Fmt.decimal(perf.avgScore, 1), fontWeight = FontWeight.Bold)
             val rel = perf.avgVsPar
-            Text((if (rel >= 0) "+%.1f" else "%.1f").format(rel), fontSize = 12.sp,
+            Text(Fmt.signed(rel, 1), fontSize = 12.sp,
                 color = relParColor(if (rel > 0) 1 else if (rel < 0) -1 else 0), fontWeight = FontWeight.Bold)
         }
     }
@@ -288,7 +288,7 @@ fun StrokesGainedCard(data: List<HoleSG>) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(S.strokesGained, style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text((if (totalGained >= 0) "+%.1f" else "%.1f").format(totalGained),
+                Text(Fmt.signed(totalGained, 1),
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     color = if (totalGained >= 0) gainColor else lossColor)
             }

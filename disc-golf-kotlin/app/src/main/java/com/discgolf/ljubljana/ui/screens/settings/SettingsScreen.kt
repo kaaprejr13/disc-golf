@@ -222,7 +222,7 @@ fun SettingsScreen(vm: GameViewModel) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceHigh)) {
                 ListItem(
                     headlineContent = { Text(S.manageCourses, fontWeight = FontWeight.SemiBold) },
-                    supportingContent = { Text("${state.courses.size} ${S.courses}") },
+                    supportingContent = { Text(S.courses(state.courses.size)) },
                     leadingContent = { CircleIcon(MaterialTheme.colorScheme.primaryContainer) {
                         Icon(AppIcons.Course, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) } },
                     trailingContent = { Icon(AppIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -315,7 +315,7 @@ fun SettingsScreen(vm: GameViewModel) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceHigh)) {
                 ListItem(
                     headlineContent = { Text(S.managePlayers, fontWeight = FontWeight.SemiBold) },
-                    supportingContent = { Text("${state.savedPlayers.size} ${S.players}") },
+                    supportingContent = { Text(S.players(state.savedPlayers.size)) },
                     leadingContent = { CircleIcon(MaterialTheme.colorScheme.tertiaryContainer) {
                         Icon(AppIcons.Crew, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer) } },
                     trailingContent = { Icon(AppIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -361,7 +361,7 @@ fun SettingsScreen(vm: GameViewModel) {
                     headlineContent = { Text(S.trash, fontWeight = FontWeight.SemiBold) },
                     supportingContent = {
                         val c = state.trash.size
-                        Text(if (c == 0) S.trashEmpty else "$c ${S.items}")
+                        Text(if (c == 0) S.trashEmpty else S.items(c))
                     },
                     leadingContent = { CircleIcon(MaterialTheme.colorScheme.errorContainer) {
                         Icon(AppIcons.Delete, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onErrorContainer) } },
@@ -564,13 +564,7 @@ fun SettingsScreen(vm: GameViewModel) {
 /** Human relative time for the "last synced" line. Not reactive; recomputed on each sync. */
 internal fun relativeSince(ms: Long): String {
     if (ms <= 0L) return S.syncNever
-    val mins = (System.currentTimeMillis() - ms).coerceAtLeast(0L) / 60000
-    return when {
-        mins < 1 -> S.syncJustNow
-        mins < 60 -> S.syncMinutesAgo(mins.toInt())
-        mins < 1440 -> S.syncHoursAgo((mins / 60).toInt())
-        else -> S.syncDaysAgo((mins / 1440).toInt())
-    }
+    return Fmt.relativeTime(System.currentTimeMillis(), ms)
 }
 
 /** The message for the outcome of a first connection to the group server. */

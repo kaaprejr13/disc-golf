@@ -12,14 +12,18 @@
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
         android:label="Disc Golf"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.DiscGolf">
+        <!-- Launches on the splash theme; installSplashScreen() hands over to Theme.DiscGolf. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="portrait"
+            android:theme="@style/Theme.DiscGolf.Starting"
             android:windowSoftInputMode="adjustResize">
             <!-- From targetSdk 36 the portrait lock is ignored on screens 600dp and wider
                  (foldables, tablets). The screens are phone-portrait layouts until the redesign,

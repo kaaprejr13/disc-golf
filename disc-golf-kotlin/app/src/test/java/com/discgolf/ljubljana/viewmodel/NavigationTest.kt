@@ -35,3 +35,42 @@ class NavigationTest {
         assertEquals(path(HOME, PLAY), emptyList<Screen>().navigate(PLAY, Nav.REPLACE))
     }
 }
+
+class TabNavTest {
+    @Test fun detailScreensOpenInTheCurrentTabAndBackReturnsThere() {
+        val nav = TabNav().select(Tab.STATS).go(PLAYER_DETAIL).go(HEAD_TO_HEAD)
+        assertEquals(Tab.STATS, nav.tab)
+        assertEquals(listOf(HISTORY, PLAYER_DETAIL, HEAD_TO_HEAD), nav.stack)
+        assertEquals(PLAYER_DETAIL, nav.back()!!.screen)
+    }
+
+    @Test fun aScreenOfAnotherTabSwitchesToIt() {
+        val nav = TabNav().go(PLAY)                      // Resume round on Home
+        assertEquals(Tab.PLAY, nav.tab)
+        assertEquals(listOf(SELECT_COURSE, PLAY), nav.stack)
+        assertEquals(listOf(HOME), nav.stacks.getValue(Tab.HOME))
+    }
+
+    @Test fun tabsKeepTheirHistoryAndReselectGoesToTheRoot() {
+        val inStats = TabNav().select(Tab.STATS).go(GAME_DETAIL)
+        val away = inStats.select(Tab.CREW)
+        assertEquals(GAME_DETAIL, away.select(Tab.STATS).screen)            // restored
+        assertEquals(HISTORY, away.select(Tab.STATS).select(Tab.STATS).screen) // re-tap: root
+    }
+
+    @Test fun backAtATabRootGoesHomeAndHomeRootLeaves() {
+        val crew = TabNav().select(Tab.CREW)
+        assertEquals(Tab.HOME, crew.back()!!.tab)
+        assertEquals(null, TabNav().back())
+    }
+
+    @Test fun roundFlowStaysInPlayAndResultsResetIt() {
+        val round = TabNav().go(SELECT_COURSE).go(GAME_MODE).go(SETUP).go(ORDER).go(PLAY)
+        assertEquals(Tab.PLAY, round.tab)
+        val next = round.go(ORDER_NEXT, Nav.REPLACE).go(PLAY, Nav.REPLACE)
+        assertEquals(round.stack, next.stack)                                  // no growth per hole
+        val done = next.go(SUMMARY, Nav.RESET)
+        assertEquals(listOf(SELECT_COURSE, SUMMARY), done.stack)
+        assertEquals(listOf(SELECT_COURSE), done.resetTab(Tab.PLAY).stack)
+    }
+}

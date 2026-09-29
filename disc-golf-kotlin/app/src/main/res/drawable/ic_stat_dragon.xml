@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Notification small icon: the dragon-wing mark as a white silhouette (the status bar uses only
+    alpha). Same shapes as ic_launcher_monochrome, with the rim cut out of the disc.
+
+    The viewport is the design square cropped to 24..76, as in the signed-off notification
+    mockup, so the mark fills the 24dp icon instead of floating in the launcher's padding.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="52"
+    android:viewportHeight="52">
+    <group
+        android:translateX="-24"
+        android:translateY="-24">
+        <group
+            android:rotation="20"
+            android:scaleX="1.05"
+            android:scaleY="1.05"
+            android:translateX="58.82"
+            android:translateY="61.13">
+            <group android:rotation="18">
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="M0,-12.25 L-40,-12.25 L-30,-5.25 L-10.344,-5.25 A11.6,11.6 0 0,1 0,-11.6 Z" />
+            </group>
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M-11.059,-3.5 L-33,-3.5 L-23,3.5 L-11.059,3.5 A11.6,11.6 0 0,1 -11.059,-3.5 Z" />
+            <group android:rotation="-18">
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="M-10.344,5.25 L-26,5.25 L-16,12.25 L0,12.25 L0,11.6 A11.6,11.6 0 0,1 -10.344,5.25 Z" />
+            </group>
+            <path
+                android:fillColor="#FFFFFF"
+                android:fillType="evenOdd"
+                android:pathData="M-13,0 A13,13 0 1,1 13,0 A13,13 0 1,1 -13,0 Z M-10.2,0 A10.2,10.2 0 1,1 10.2,0 A10.2,10.2 0 1,1 -10.2,0 Z M-8.2,0 A8.2,8.2 0 1,1 8.2,0 A8.2,8.2 0 1,1 -8.2,0 Z" />
+        </group>
+    </group>
+</vector>

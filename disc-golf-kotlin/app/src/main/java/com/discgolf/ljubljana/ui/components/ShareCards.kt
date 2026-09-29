@@ -146,15 +146,15 @@ fun SeasonStatCard(name: String, detail: PlayerDetail, nemesis: String?, victim:
                     Column {
                         Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("${S.seasonRecap} · ${s.games} ${S.rounds}", style = MaterialTheme.typography.bodySmall,
+                        Text("${S.seasonRecap} · ${S.rounds(s.games)}", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
                     }
                 }
             }
             Column(Modifier.padding(16.dp)) {
                 Row(Modifier.fillMaxWidth()) {
-                    StatItem(S.avgDgr, "%.2f".format(s.avgRating), Modifier.weight(1f), valueColor = ratingColor(s.avgRating))
-                    StatItem(S.bestDgr, "%.2f".format(s.bestRating), Modifier.weight(1f), valueColor = ratingColor(s.bestRating))
+                    StatItem(S.avgDgr, Fmt.dgr(s.avgRating), Modifier.weight(1f), valueColor = ratingColor(s.avgRating))
+                    StatItem(S.bestDgr, Fmt.dgr(s.bestRating), Modifier.weight(1f), valueColor = ratingColor(s.bestRating))
                     StatItem(S.best, formatRelPar(s.bestRelPar), Modifier.weight(1f), valueColor = relParColor(s.bestRelPar))
                 }
                 if (nemesis != null || victim != null) {
