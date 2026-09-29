@@ -89,52 +89,6 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
-/** Player-detail card to set / track a personal "rounds this season" goal. */
-@Composable
-fun GoalCard(vm: GameViewModel, player: String) {
-    val progress = vm.getGoalProgress(player)
-    var editing by remember { mutableStateOf(false) }
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconLabel(AppIcons.Target, S.seasonGoal, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold)
-                if (progress != null) {
-                    TextButton(onClick = { editing = true }) { Text(S.editGoal) }
-                    TextButton(onClick = { vm.clearGoal(player) }) { Text(S.clearGoal) }
-                }
-            }
-            if (progress == null) {
-                Text(S.seasonGoalDesc, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(10.dp))
-                Button(onClick = { editing = true }) {
-                    Icon(AppIcons.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                    Text(S.setGoal)
-                }
-            } else {
-                Spacer(Modifier.height(10.dp))
-                @Suppress("DEPRECATION")
-                LinearProgressIndicator(progress = progress.fraction,
-                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                    color = if (progress.done) ScoreBirdie else MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                Spacer(Modifier.height(6.dp))
-                Text(if (progress.done) S.goalReached else S.goalProgress(progress.current, progress.target),
-                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                    color = if (progress.done) ScoreBirdie else MaterialTheme.colorScheme.onSurface)
-            }
-        }
-    }
-    if (editing) {
-        GoalSettingDialog(
-            initial = progress?.target ?: 20,
-            onConfirm = { vm.setGoal(player, it); editing = false },
-            onDismiss = { editing = false }
-        )
-    }
-}
-
 @Composable
 fun GoalSettingDialog(initial: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
     var target by remember { mutableStateOf(initial.coerceAtLeast(1)) }

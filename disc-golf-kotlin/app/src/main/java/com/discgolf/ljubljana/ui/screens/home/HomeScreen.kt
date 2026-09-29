@@ -51,7 +51,7 @@ import com.discgolf.ljubljana.ui.components.ds.EmptyState
 import com.discgolf.ljubljana.ui.components.ds.HeroTile
 import com.discgolf.ljubljana.ui.components.ds.PlayerAvatar
 import com.discgolf.ljubljana.ui.components.ds.PrimaryCta
-import com.discgolf.ljubljana.ui.components.ds.forBand
+import com.discgolf.ljubljana.ui.components.ds.BandChip
 import com.discgolf.ljubljana.ui.components.ds.SecondaryButton
 import com.discgolf.ljubljana.ui.components.ds.StickerBadge
 import com.discgolf.ljubljana.ui.components.ds.StickerKind
@@ -337,19 +337,6 @@ private fun PickMeCard(ui: PickMeUi, course: String?, onAction: (HomeAction) -> 
             }
         }
     }
-}
-
-/** The DGR band as a word on its colour ("Great"), beside the season number. */
-@Composable
-private fun BandChip(dgr: Float) {
-    val band = com.discgolf.ljubljana.ui.components.ds.RatingBand.of(dgr)
-    val scores = DgTheme.scores
-    Text(
-        com.discgolf.ljubljana.ui.components.ds.ScoreStrings.bandName(band),
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
-        color = scores.onPill,
-        modifier = Modifier.background(scores.forBand(band), RoundedCornerShape(6.dp)).padding(horizontal = Space.s, vertical = 2.dp),
-    )
 }
 
 @Composable

@@ -167,9 +167,9 @@ private fun ScreenContent(screen: Screen, vm: GameViewModel) {
             Screen.BANTER -> BanterRoute(vm)
             Screen.HALL_OF_CHAMPIONS -> HallOfChampionsRoute(vm)
             Screen.GAME_DETAIL -> GameDetailRoute(vm)
-            Screen.PLAYER_DETAIL -> PlayerDetailScreen(vm)
+            Screen.PLAYER_DETAIL -> ProfileRoute(vm)
             Screen.LEADERBOARD -> StatsRoute(vm)
-            Screen.HEAD_TO_HEAD -> HeadToHeadScreen(vm)
+            Screen.HEAD_TO_HEAD -> HeadToHeadRoute(vm)
             Screen.SEASON_WRAPPED -> SeasonWrappedScreen(vm)
             Screen.CREW -> CrewScreen(vm)
         }

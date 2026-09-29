@@ -3,6 +3,8 @@ package com.discgolf.ljubljana.ui.components.ds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -282,5 +284,38 @@ fun LinkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
             color = MaterialTheme.colorScheme.primary,
             maxLines = 1,
         )
+    }
+}
+
+/**
+ * Tabs as a scrolling row of pills (a profile's Overview · Holes · Rivals · Trophies · Rounds):
+ * the chosen one filled, each a tab for TalkBack. Scrolls sideways when the labels don't fit.
+ */
+@Composable
+fun PillTabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val look = dsLook()
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(Space.s),
+    ) {
+        labels.forEachIndexed { i, label ->
+            val on = i == selected
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .heightIn(min = 40.dp)
+                    .clip(CircleShape)
+                    .background(if (on) scheme.primary else if (look == DsLook.DAYLIGHT) scheme.surfaceContainerLowest else scheme.surfaceContainer)
+                    .border(look.hairline, if (on) scheme.primary else scheme.outlineVariant, CircleShape)
+                    .selectable(selected = on, role = Role.Tab, onClick = { onSelect(i) })
+                    .padding(horizontal = Space.l),
+                contentAlignment = Alignment.Center,
+            ) {
+                DsLabel(text = label, style = chipTextStyle(look), caps = look.caps, color = if (on) scheme.onPrimary else scheme.onSurface, maxLines = 1)
+            }
+        }
     }
 }
