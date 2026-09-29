@@ -30,7 +30,7 @@ class NavigationTest {
     @Test fun everyScreenHasATabOrIsADetail() {
         for (s in Screen.entries) {
             val tab = s.homeTab
-            val detail = s in setOf(GAME_DETAIL, PLAYER_DETAIL, HEAD_TO_HEAD, COURSE_STATS, MANAGE_PLAYERS, MANAGE_COURSES, EDIT_COURSE, TRASH)
+            val detail = s in setOf(GAME_DETAIL, PLAYER_DETAIL, HEAD_TO_HEAD, MANAGE_PLAYERS, MANAGE_COURSES, EDIT_COURSE, TRASH)
             assertEquals("$s", detail, tab == null)
         }
         Tab.entries.forEach { assertEquals(it, it.root.homeTab) }
@@ -51,14 +51,14 @@ class NavigationTest {
     }
 
     @Test fun aScreenOfAnotherTabSwitchesToItFromItsRoot() {
-        // Resume round on Home lands in Play; History from the match report lands in Stats.
+        // Resume round on Home lands in Play; Banter from Home lands in Stats.
         val resumed = TabNav().go(PLAY)
         assertEquals(Tab.PLAY, resumed.tab)
         assertEquals(listOf(NEW_ROUND, PLAY), resumed.screens)
         assertEquals(listOf(HOME), resumed.screensOf(Tab.HOME))
         // A tab left mid-way is started over, not appended to.
         val stale = TabNav().select(Tab.STATS).go(PLAYER_DETAIL).select(Tab.HOME)
-        assertEquals(listOf(LEADERBOARD, HISTORY), stale.go(HISTORY).screens)
+        assertEquals(listOf(LEADERBOARD, BANTER), stale.go(BANTER).screens)
     }
 
     @Test fun manageAndTrashPagesStayInTheTabThatOpenedThem() {
@@ -139,7 +139,7 @@ class NavigationTest {
     }
 
     @Test fun backPopsEverywhereElseAndLeavesOnlyFromHomesRoot() {
-        assertEquals(LEADERBOARD, TabNav().select(Tab.STATS).go(HISTORY).backFrom(1).nav().screen)
+        assertEquals(LEADERBOARD, TabNav().select(Tab.STATS).go(BANTER).backFrom(1).nav().screen)
         assertEquals(Tab.HOME, TabNav().select(Tab.CREW).backFrom(1).nav().tab)
         assertEquals(BackStep.LeaveApp, TabNav().backFrom(1))
         assertFalse(TabNav().shellTakesBack(1))

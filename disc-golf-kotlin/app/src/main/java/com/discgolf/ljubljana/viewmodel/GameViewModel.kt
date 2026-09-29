@@ -70,7 +70,9 @@ data class GameState(
     val editingCourse: CourseData? = null,
     val selectedGame: GameRecord? = null,
     val selectedPlayer: String? = null, // for PLAYER_DETAIL
-    val statsCourseId: String? = null,  // for COURSE_STATS
+    val statsCourseId: String? = null,  // the course the Stats › Courses tab shows
+    val statsTab: StatsTab = StatsTab.TABLE,
+    val statsSeason: Int? = null,       // null = the season in progress
     val lang: Lang = Lang.EN,
     val themePref: ThemePref = ThemePref.SYSTEM,
     val primaryPlayer: String? = null, // player who owns this phone (personalises Home)
@@ -222,7 +224,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun GameState.argsFor(screen: Screen): DestArgs = when (screen) {
         Screen.PLAYER_DETAIL -> DestArgs(player = selectedPlayer)
         Screen.GAME_DETAIL -> DestArgs(gameId = selectedGame?.id)
-        Screen.COURSE_STATS -> DestArgs(courseId = statsCourseId)
         Screen.HEAD_TO_HEAD -> DestArgs(player = selectedPlayer, opponent = h2hOpponent)
         else -> DestArgs()
     }
@@ -237,7 +238,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return when (next.screen) {
             Screen.PLAYER_DETAIL -> copy(nav = next, selectedPlayer = a.player ?: selectedPlayer)
             Screen.GAME_DETAIL -> copy(nav = next, selectedGame = gameHistory.find { it.id == a.gameId } ?: selectedGame)
-            Screen.COURSE_STATS -> copy(nav = next, statsCourseId = a.courseId ?: statsCourseId)
             Screen.HEAD_TO_HEAD -> copy(nav = next, selectedPlayer = a.player ?: selectedPlayer, h2hOpponent = a.opponent ?: h2hOpponent)
             else -> copy(nav = next)
         }
@@ -1046,11 +1046,46 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openCourseStats(courseId: String) {
-        _state.value = _state.value.copy(statsCourseId = courseId).goTo(Screen.COURSE_STATS)
+        _state.value = _state.value.copy(statsCourseId = courseId, statsTab = StatsTab.COURSES).goTo(Screen.LEADERBOARD)
+    }
+
+    // ── Stats tab ───────────────────────────────────────────────────────────
+    fun setStatsTab(tab: StatsTab) { _state.value = _state.value.copy(statsTab = tab) }
+    fun setStatsSeason(year: Int?) { _state.value = _state.value.copy(statsSeason = year) }
+    fun setStatsCourse(courseId: String) { _state.value = _state.value.copy(statsCourseId = courseId) }
+    fun openRounds() { _state.value = _state.value.copy(statsTab = StatsTab.ROUNDS).goTo(Screen.LEADERBOARD) }
+    fun openBanter() { _state.value = _state.value.goTo(Screen.BANTER) }
+    fun openHallOfChampions() { _state.value = _state.value.goTo(Screen.HALL_OF_CHAMPIONS) }
+
+    fun getSeasons(): List<com.discgolf.ljubljana.data.stats.Season> = stats().getSeasons()
+    fun getSeasonTable(season: com.discgolf.ljubljana.data.stats.Season): com.discgolf.ljubljana.data.stats.SeasonTable = stats().getSeasonTable(season)
+    fun getHallOfChampions(): List<com.discgolf.ljubljana.data.stats.Champion> = stats().getHallOfChampions()
+    fun holeKingsOf(courseId: String): Map<Int, String> = com.discgolf.ljubljana.data.stats.holeKings(_state.value.gameHistory, courseId)
+
+    /** The one line worth showing for a saved round (a belt taken, a PB…), or null. */
+    fun roundHeadline(game: GameRecord): com.discgolf.ljubljana.data.stats.Consequence? {
+        val s = _state.value
+        return com.discgolf.ljubljana.data.stats.roundConsequences(s.gameHistory, s.courses, s.savedPlayers, game.id, System.currentTimeMillis(), maxItems = 1).headline
+    }
+
+    /** What the group knows about a hole, as shown on the tee. */
+    fun holeIntelFor(courseId: String, holeNumber: Int): String? =
+        FunText.holeIntelLine(holeIntel(_state.value.gameHistory, courseId, holeNumber, _state.value.primaryPlayer))
+
+    /** Next month's challenge kind, for the teaser under this month's. */
+    fun nextChallengeKind(): com.discgolf.ljubljana.data.stats.ChallengeKind {
+        val cal = java.util.Calendar.getInstance().apply { add(java.util.Calendar.MONTH, 1) }
+        return com.discgolf.ljubljana.data.stats.challengeKindFor(cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1)
+    }
+
+    fun isUnseen(game: GameRecord): Boolean {
+        val s = _state.value
+        return game.originDeviceId != null && game.originDeviceId != repo.deviceId() &&
+            com.discgolf.ljubljana.data.stats.gameKey(game) !in s.seenKeys
     }
 
     fun openLeaderboard() {
-        _state.value = _state.value.goTo(Screen.LEADERBOARD)
+        _state.value = _state.value.copy(statsTab = StatsTab.TABLE).goTo(Screen.LEADERBOARD)
     }
 
     /** A head-to-head from outside a profile (Home's rival tile). */

@@ -70,8 +70,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.discgolf.ljubljana.data.*
 import com.discgolf.ljubljana.ui.components.*
-import com.discgolf.ljubljana.ui.screens.course.*
-import com.discgolf.ljubljana.ui.screens.history.*
 import com.discgolf.ljubljana.ui.screens.home.*
 import com.discgolf.ljubljana.ui.screens.leaderboard.*
 import com.discgolf.ljubljana.ui.screens.player.*

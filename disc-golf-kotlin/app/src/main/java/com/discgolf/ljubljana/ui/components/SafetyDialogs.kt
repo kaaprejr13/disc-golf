@@ -26,8 +26,6 @@ import com.discgolf.ljubljana.ui.components.ds.DsLook
 import com.discgolf.ljubljana.ui.components.ds.PrimaryCta
 import com.discgolf.ljubljana.ui.components.ds.dsLook
 import com.discgolf.ljubljana.ui.charts.*
-import com.discgolf.ljubljana.ui.screens.course.*
-import com.discgolf.ljubljana.ui.screens.history.*
 import com.discgolf.ljubljana.ui.screens.home.*
 import com.discgolf.ljubljana.ui.screens.leaderboard.*
 import com.discgolf.ljubljana.ui.screens.player.*

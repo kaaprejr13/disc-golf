@@ -32,7 +32,13 @@ fun MatchReportRoute(vm: GameViewModel) {
 
 /** The match report of any saved [game]: the round just played, or one reopened later. */
 @Composable
-fun MatchReportFor(vm: GameViewModel, game: GameRecord, showRematch: Boolean) {
+fun MatchReportFor(
+    vm: GameViewModel,
+    game: GameRecord,
+    showRematch: Boolean,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+) {
     val state by vm.state.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -45,6 +51,7 @@ fun MatchReportFor(vm: GameViewModel, game: GameRecord, showRematch: Boolean) {
     MatchReportScreen(
         ui = ui,
         showRematch = showRematch,
+        editable = onEdit != null,
         onAction = { a ->
             when (a) {
                 ReportAction.Back -> vm.back()
@@ -52,6 +59,8 @@ fun MatchReportFor(vm: GameViewModel, game: GameRecord, showRematch: Boolean) {
                 ReportAction.Rematch -> vm.rematch()
                 is ReportAction.OpenPlayer -> vm.selectPlayer(a.name)
                 is ReportAction.Vote -> vm.voteMvp(game.id, a.name)
+                ReportAction.Edit -> onEdit?.invoke()
+                ReportAction.Delete -> onDelete?.invoke()
             }
         },
     )

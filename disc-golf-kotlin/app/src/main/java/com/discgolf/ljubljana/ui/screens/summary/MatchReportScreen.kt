@@ -120,16 +120,30 @@ sealed interface ReportAction {
     data object Rematch : ReportAction
     data class OpenPlayer(val name: String) : ReportAction
     data class Vote(val name: String) : ReportAction
+    data object Edit : ReportAction
+    data object Delete : ReportAction
 }
 
 @Composable
-fun MatchReportScreen(ui: MatchReportUi, onAction: (ReportAction) -> Unit, modifier: Modifier = Modifier, showRematch: Boolean = true) {
+fun MatchReportScreen(
+    ui: MatchReportUi,
+    onAction: (ReportAction) -> Unit,
+    modifier: Modifier = Modifier,
+    showRematch: Boolean = true,
+    editable: Boolean = false,
+) {
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         DgTopBar(
             title = ui.title,
             subtitle = ui.subtitle,
             onBack = { onAction(ReportAction.Back) },
-            actions = { DgIconButton(AppIcons.Share, contentDescription = S.shareCard, onClick = { onAction(ReportAction.Share) }) },
+            actions = {
+                if (editable) {
+                    DgIconButton(AppIcons.Edit, contentDescription = S.editScores, onClick = { onAction(ReportAction.Edit) })
+                    DgIconButton(AppIcons.Delete, contentDescription = S.delete, onClick = { onAction(ReportAction.Delete) })
+                }
+                DgIconButton(AppIcons.Share, contentDescription = S.shareCard, onClick = { onAction(ReportAction.Share) })
+            },
         )
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),

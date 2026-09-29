@@ -213,8 +213,10 @@ data class PlayerStats(
 
 enum class Screen {
     HOME, SETTINGS, MANAGE_COURSES, EDIT_COURSE, MANAGE_PLAYERS, TRASH,
-    NEW_ROUND, ORDER, PLAY, SUMMARY, HISTORY, GAME_DETAIL,
-    PLAYER_DETAIL, COURSE_STATS, LEADERBOARD, HEAD_TO_HEAD, SEASON_WRAPPED,
+    NEW_ROUND, ORDER, PLAY, SUMMARY, GAME_DETAIL,
+    PLAYER_DETAIL, LEADERBOARD, HEAD_TO_HEAD, SEASON_WRAPPED,
+    /** Stats › Banter (belts, beers, ace pot, challenge) and the Hall of Champions. */
+    BANTER, HALL_OF_CHAMPIONS,
     /** The Crew tab's list of players. */
     CREW
 }

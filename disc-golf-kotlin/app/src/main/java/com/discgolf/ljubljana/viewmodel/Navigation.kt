@@ -14,6 +14,9 @@ internal enum class Nav {
 
 // ── Bottom-bar tabs ──────────────────────────────────────────────────────────
 
+/** The Stats tab's three views (canvas: Stats-Table, Stats-Rounds, Stats-Courses). */
+enum class StatsTab { TABLE, ROUNDS, COURSES }
+
 /** The four bottom-bar destinations. */
 enum class Tab { HOME, PLAY, STATS, CREW }
 
@@ -37,9 +40,9 @@ internal val Screen.homeTab: Tab?
         Screen.HOME, Screen.SETTINGS -> Tab.HOME
         Screen.NEW_ROUND, Screen.ORDER,
         Screen.PLAY, Screen.SUMMARY -> Tab.PLAY
-        Screen.LEADERBOARD, Screen.HISTORY, Screen.SEASON_WRAPPED -> Tab.STATS
+        Screen.LEADERBOARD, Screen.BANTER, Screen.HALL_OF_CHAMPIONS, Screen.SEASON_WRAPPED -> Tab.STATS
         Screen.CREW -> Tab.CREW
-        Screen.GAME_DETAIL, Screen.PLAYER_DETAIL, Screen.HEAD_TO_HEAD, Screen.COURSE_STATS,
+        Screen.GAME_DETAIL, Screen.PLAYER_DETAIL, Screen.HEAD_TO_HEAD,
         Screen.MANAGE_PLAYERS, Screen.MANAGE_COURSES, Screen.EDIT_COURSE, Screen.TRASH -> null
     }
 
