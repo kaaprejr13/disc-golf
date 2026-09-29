@@ -21,7 +21,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.discgolf.ljubljana.data.Screen
-import com.discgolf.ljubljana.ui.charts.*
 import com.discgolf.ljubljana.ui.components.*
 import com.discgolf.ljubljana.ui.AppShell
 import com.discgolf.ljubljana.ui.LocalAtTabRoot
@@ -140,7 +139,7 @@ private fun entryKey(tab: Tab, depth: Int, dest: Dest): String = "${tab.name}/$d
 private val SelfScrolling = setOf(
     Screen.HOME, Screen.BANTER, Screen.HALL_OF_CHAMPIONS, Screen.GAME_DETAIL, Screen.PLAYER_DETAIL, Screen.LEADERBOARD,
     Screen.HEAD_TO_HEAD, Screen.SEASON_WRAPPED, Screen.CREW,
-    Screen.MANAGE_COURSES, Screen.EDIT_COURSE, Screen.MANAGE_PLAYERS, Screen.TRASH,
+    Screen.SETTINGS, Screen.MANAGE_COURSES, Screen.EDIT_COURSE, Screen.MANAGE_PLAYERS, Screen.TRASH,
     Screen.NEW_ROUND, Screen.PLAY, Screen.ORDER, Screen.SUMMARY,
 )
 

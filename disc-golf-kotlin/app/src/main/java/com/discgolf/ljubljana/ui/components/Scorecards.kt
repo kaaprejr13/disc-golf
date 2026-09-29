@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.discgolf.ljubljana.data.*
-import com.discgolf.ljubljana.ui.charts.*
 import com.discgolf.ljubljana.ui.screens.home.*
 import com.discgolf.ljubljana.ui.screens.player.*
 import com.discgolf.ljubljana.ui.screens.round.*
@@ -130,107 +129,6 @@ fun ScorePickerDialog(par: Int, current: Int, onPick: (Int) -> Unit, onDismiss: 
     )
 }
 
-@Composable
-fun ScorecardTable(playerScores: List<Pair<String, List<Int>>>, course: CourseData) {
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp).horizontalScroll(rememberScrollState())) {
-            Text(S.scorecard, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
-            val minW = (32 + 28 + playerScores.size * 48).dp
-            Row(Modifier.widthIn(min = minW).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)).padding(vertical = 8.dp)) {
-                Text("H", Modifier.width(32.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                Text("P", Modifier.width(28.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                playerScores.forEach { (name, _) ->
-                    Text(name.take(5), Modifier.width(48.dp), textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                }
-            }
-            for (h in 0 until course.totalHoles) {
-                Row(Modifier.widthIn(min = minW).background(
-                    if (h % 2 == 0) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f) else Color.Transparent
-                ).padding(vertical = 6.dp)) {
-                    Text("${course.holes[h].number}", Modifier.width(32.dp), textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${course.holes[h].par}", Modifier.width(28.dp), textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-                    playerScores.forEach { (_, scores) ->
-                        val s = scores.getOrNull(h)
-                        val diff = if (s != null) s - course.holes[h].par else 0
-                        Text("${s ?: "–"}", Modifier.width(48.dp), textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (s != null) relParColor(diff) else MaterialTheme.colorScheme.outline,
-                            fontWeight = if (diff != 0 && s != null) FontWeight.Bold else FontWeight.Normal)
-                    }
-                }
-            }
-            Divider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            Row(Modifier.widthIn(min = minW).padding(vertical = 6.dp)) {
-                Text("TOT", Modifier.width(32.dp), textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                Text("${course.totalPar}", Modifier.width(28.dp), textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                playerScores.forEach { (_, scores) ->
-                    val total = scores.sum(); val rel = total - course.totalPar
-                    Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("$total", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                        Text(formatRelPar(rel), fontSize = 10.sp, color = relParColor(rel), fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-    }
-}
 
-/** A tap-to-edit scorecard for a finished round (used in Game Detail edit mode). */
-@Composable
-fun EditableScorecard(game: GameRecord, holes: List<HoleData>, vm: GameViewModel) {
-    val players = game.players.sortedBy { it.total }
-    var editing by remember { mutableStateOf<Pair<String, Int>?>(null) } // player name, hole index
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp).horizontalScroll(rememberScrollState())) {
-            Text(S.tapToEdit, style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(bottom = 8.dp))
-            val minW = (32 + 28 + players.size * 48).dp
-            Row(Modifier.widthIn(min = minW).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)).padding(vertical = 8.dp)) {
-                Text("H", Modifier.width(32.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                Text("P", Modifier.width(28.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                players.forEach { p ->
-                    Text(p.name.take(5), Modifier.width(48.dp), textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                }
-            }
-            for (h in holes.indices) {
-                Row(Modifier.widthIn(min = minW).background(
-                    if (h % 2 == 0) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f) else Color.Transparent
-                ).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${holes[h].number}", Modifier.width(32.dp), textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${holes[h].par}", Modifier.width(28.dp), textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-                    players.forEach { p ->
-                        val s = p.scores.getOrNull(h)
-                        val diff = if (s != null) s - holes[h].par else 0
-                        Box(Modifier.width(48.dp).height(34.dp).clip(RoundedCornerShape(6.dp))
-                            .then(if (s != null) Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                                .clickable { editing = p.name to h } else Modifier),
-                            contentAlignment = Alignment.Center) {
-                            Text("${s ?: "–"}", textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium,
-                                color = if (s != null) relParColor(diff) else MaterialTheme.colorScheme.outline,
-                                fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        }
-    }
-    editing?.let { (pname, hidx) ->
-        val cur = game.players.find { it.name == pname }?.scores?.getOrNull(hidx) ?: holes[hidx].par
-        ScorePickerDialog(
-            par = holes[hidx].par, current = cur,
-            onPick = { vm.editRoundScore(game.id, pname, hidx, it); editing = null },
-            onDismiss = { editing = null }
-        )
-    }
-}
+
+

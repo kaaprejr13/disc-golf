@@ -988,6 +988,37 @@ object S {
     val chooseFormat get() = tr("Share as", "Deli kot")
     val noSeasonYet get() = tr("No rounds this season yet — come back after your first one.", "Ta sezona še nima krogov — vrni se po prvem.")
 
+    // ── Settings (sections) ──────────────────────────────────────────────
+    val appearance get() = tr("Appearance", "Videz")
+    val gameSection get() = tr("Game", "Igra")
+    val peopleCourses get() = tr("People & courses", "Ljudje in igrišča")
+    val dataSection get() = tr("Data", "Podatki")
+    val aboutSection get() = tr("About", "O aplikaciji")
+    val themeSunNote get() = tr("Sun: extra contrast for bright sunlight", "Sonce: dodaten kontrast za močno sonce")
+    val strobeTitle get() = tr("Strobe mode", "Stroboskopski način")
+    val strobeSub get() = tr("Prank mode: flashing background", "Za šalo: utripajoče ozadje")
+    val strobeCaution get() = tr("Flashing lights. Keep it off around anyone who is photosensitive.", "Utripajoča svetloba. Ne vklapljaj v bližini fotosenzitivnih ljudi.")
+    fun netScoresHcp(h: Int?) = if (h == null) tr("Net scores on the match report", "Neto rezultati v poročilu tekme") else tr("Net scores · your hcp $h", "Neto rezultati · tvoj hcp $h")
+    val remindersSub get() = tr("'On this day' and long breaks", "'Na ta dan' in daljši premori")
+    val playersTitle2 get() = tr("Players", "Igralci")
+    fun playersSub(n: Int) = tr("Add, rename, remove · $n", "Dodaj, preimenuj, odstrani · $n")
+    val thisIsMeRow get() = tr("This is me", "To sem jaz")
+    val statsFollowYou get() = tr("Stats follow you", "Statistika sledi tebi")
+    val backupTitle get() = tr("Backup & restore", "Varnostna kopija in obnova")
+    val backupSub get() = tr("Save to a file, or restore one", "Shrani v datoteko ali obnovi iz nje")
+    val trashSub get() = tr("Deleted players, games and courses", "Izbrisani igralci, igre in igrišča")
+    val clearAllTitle get() = tr("Clear all history", "Izbriši vso zgodovino")
+    val clearAllSub get() = tr("Moves all games to Trash, group-wide", "Vse igre premakne v koš, za vso skupino")
+    val clearAllConfirmTitle get() = tr("Clear all history?", "Izbrišem vso zgodovino?")
+    val groupSyncTitle get() = tr("Group sync", "Skupinska sinhronizacija")
+    val groupSyncSub get() = tr("Rounds, players and courses on every phone", "Krogi, igralci in igrišča na vseh telefonih")
+    val disconnectSub get() = tr("Your rounds stay on this phone", "Tvoji krogi ostanejo na tem telefonu")
+    val licences get() = tr("Fonts & icons licences", "Licence pisav in ikon")
+    val licencesSub get() = tr("Manrope, Barlow, Anton · SIL OFL · Material Symbols · Apache 2.0", "Manrope, Barlow, Anton · SIL OFL · Material Symbols · Apache 2.0")
+    val appName get() = "Disc Golf Ljubljana"
+    val deleteCourseTitle get() = tr("Delete this course?", "Izbrišem to igrišče?")
+    fun deletePlayerTitle(name: String) = tr("Delete $name?", "Izbrišem: $name?")
+
     // A new round while one is unfinished
     val unfinishedTitle get() = tr("Unfinished round", "Nedokončan krog")
     fun unfinishedBody(course: String, hole: Int, total: Int) = tr(

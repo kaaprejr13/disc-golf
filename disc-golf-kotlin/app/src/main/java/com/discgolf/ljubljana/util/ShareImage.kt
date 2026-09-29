@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.discgolf.ljubljana.data.*
-import com.discgolf.ljubljana.ui.charts.*
 import com.discgolf.ljubljana.ui.components.*
 import com.discgolf.ljubljana.ui.screens.home.*
 import com.discgolf.ljubljana.ui.screens.player.*
@@ -87,14 +86,6 @@ import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
 import kotlinx.coroutines.delay
-
-internal fun pictureToBitmap(picture: Picture): Bitmap {
-    val w = picture.width.coerceAtLeast(1)
-    val h = picture.height.coerceAtLeast(1)
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    android.graphics.Canvas(bmp).drawPicture(picture)
-    return bmp
-}
 
 internal fun shareBitmap(context: Context, bitmap: Bitmap, errMsg: String) {
     try {
