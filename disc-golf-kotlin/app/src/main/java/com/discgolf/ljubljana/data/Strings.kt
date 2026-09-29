@@ -471,7 +471,8 @@ object S {
     val onThisDay get() = tr("On this day", "Na ta dan")
     val tapToVote get() = tr("Tap a player to cast an MVP vote", "Pritisni igralca za glas MVP")
     fun defensesText(n: Int) = tr("$n straight", "$n zapored")
-    fun owesBeers(d: String, c: String, n: Int) = tr("$d owes $c $n 🍺", "$d dolguje $c $n 🍺")
+    /** "Bert owes Aleks 8 beers" / "Bert dolguje Aleks 8 piv": the count says its unit in words. */
+    fun owesBeers(d: String, c: String, n: Int) = tr("$d owes $c ", "$d dolguje $c ") + beers(n)
 
     // ── Celebration & recap (Wave 2) ───────────────────────────────────────
     val seasonRecap get() = tr("Season Recap", "Pregled sezone")
@@ -562,6 +563,18 @@ object S {
     fun wins(n: Int) = count(n, "win", "wins", "zmaga", "zmagi", "zmage", "zmag")
     fun points(n: Int) = count(n, "point", "points", "točka", "točki", "točke", "točk")
     fun votes(n: Int) = count(n, "vote", "votes", "glas", "glasova", "glasovi", "glasov")
+    fun beers(n: Int) = count(n, "beer", "beers", "pivo", "piva", "piva", "piv")
+
+    /** A finishing place as TalkBack says it: "1st place" / "1. mesto". */
+    fun place(n: Int): String = tr("${n}${enOrdinalSuffix(n)} place", "$n. mesto")
+
+    private fun enOrdinalSuffix(n: Int): String = when {
+        abs(n) % 100 in 11..13 -> "th"
+        abs(n) % 10 == 1 -> "st"
+        abs(n) % 10 == 2 -> "nd"
+        abs(n) % 10 == 3 -> "rd"
+        else -> "th"
+    }
 
     // ── Relative time ────────────────────────────────────────────────────
     // Slovene "pred" takes the instrumental: pred 1 dnem, pred 2 dnevoma, pred 3 / 5 dnevi.

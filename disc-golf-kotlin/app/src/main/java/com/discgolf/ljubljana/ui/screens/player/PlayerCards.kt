@@ -271,7 +271,7 @@ fun HoleHighlightRow(label: String, perf: PlayerHolePerf, accent: Color) {
             Text(Fmt.decimal(perf.avgScore, 1), fontWeight = FontWeight.Bold)
             val rel = perf.avgVsPar
             Text(Fmt.signed(rel, 1), fontSize = 12.sp,
-                color = relParColor(if (rel > 0) 1 else if (rel < 0) -1 else 0), fontWeight = FontWeight.Bold)
+                color = relParTenthsColor(rel), fontWeight = FontWeight.Bold)
         }
     }
 }

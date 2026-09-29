@@ -237,4 +237,34 @@ class FmtTest {
         val legacy = GameRecord(id = 5L, date = "1 Jan 2024")
         assertEquals("1 Jan 2024", inLang(Lang.SI) { Fmt.roundDate(legacy) })
     }
+
+    /**
+     * A trashed round is named from its record in the app language; the stored label (written
+     * in the phone's locale when it was deleted, and synced) is never rewritten.
+     */
+    @Test fun trashedRoundsAreNamedInTheAppLanguage() {
+        val game = GameRecord(
+            id = at(2026, 4, 18, 10, 0), date = "18.04.2026", courseName = "Ljubljana",
+            players = listOf(PlayerGameResult("Bodo", total = 67), PlayerGameResult("Aleks", total = 61)),
+        )
+        val item = TrashedItem(id = "t1", type = "game", label = "18.04.2026 — Ljubljana — Aleks", gameRecord = game)
+        assertEquals("18 Apr 2026 — Ljubljana — Aleks", inLang(Lang.EN) { Fmt.trashLabel(item) })
+        assertEquals("18. apr. 2026 — Ljubljana — Aleks", inLang(Lang.SI) { Fmt.trashLabel(item) })
+        assertEquals("18.04.2026 — Ljubljana — Aleks", item.label)
+        // Players, courses and a game without its record keep their stored names.
+        assertEquals("Bodo", Fmt.trashLabel(TrashedItem(type = "player", label = "Bodo", playerName = "Bodo")))
+        assertEquals("old label", Fmt.trashLabel(TrashedItem(type = "game", label = "old label")))
+    }
+
+    @Test fun beersAndPlacesInBothLanguages() {
+        assertEquals("Bert owes Aleks 1 beer", inLang(Lang.EN) { S.owesBeers("Bert", "Aleks", 1) })
+        assertEquals("Bert owes Aleks 8 beers", inLang(Lang.EN) { S.owesBeers("Bert", "Aleks", 8) })
+        val si = mapOf(1 to "1 pivo", 2 to "2 piva", 3 to "3 piva", 4 to "4 piva", 5 to "5 piv", 101 to "101 pivo", 102 to "102 piva", 111 to "111 piv")
+        si.forEach { (n, words) -> assertEquals(words, inLang(Lang.SI) { S.beers(n) }) }
+        assertEquals("Bert dolguje Aleks 8 piv", inLang(Lang.SI) { S.owesBeers("Bert", "Aleks", 8) })
+
+        val en = mapOf(1 to "1st", 2 to "2nd", 3 to "3rd", 4 to "4th", 11 to "11th", 12 to "12th", 13 to "13th", 21 to "21st", 22 to "22nd", 101 to "101st")
+        en.forEach { (n, ordinal) -> assertEquals("$ordinal place", inLang(Lang.EN) { S.place(n) }) }
+        assertEquals("1. mesto", inLang(Lang.SI) { S.place(1) })
+    }
 }

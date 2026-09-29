@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -103,6 +102,9 @@ class ShareCapture internal constructor() {
             var waited = 0
             while ((layer?.size ?: IntSize.Zero) == IntSize.Zero && waited++ < 10) withFrameNanos { }
             val recorded = checkNotNull(layer) { "ShareCaptureHost left the composition" }
+            // A host that is composed but never drawn (e.g. inside a lazy list that skipped it)
+            // leaves an empty layer; say so rather than failing inside toImageBitmap.
+            check(recorded.size != IntSize.Zero) { "ShareCaptureHost was never drawn; keep it in a visible layout" }
             // toImageBitmap may hand back a hardware bitmap; sharing and saving need pixels.
             recorded.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
         }
@@ -115,10 +117,13 @@ fun rememberShareCapture(): ShareCapture = remember { ShareCapture() }
 
 /**
  * Composes [content] at [format]'s exact pixel size without showing it: the host takes no space
- * and clips to nothing, while the content still draws (off-screen) into a graphics layer that
+ * of its own, and the content is recorded into a graphics layer (never painted on screen) that
  * [ShareCapture.capture] turns into a bitmap. Hidden from TalkBack. Keep the host composed for
  * as long as the share action is available (e.g. on the screen that offers it); theme and
  * language come from the surroundings like any other composable.
+ *
+ * Not yet run on a device: try it once on API 26–27 (software snapshot path) and on API 34+
+ * before the first screen switches to it from util/ShareImage.kt.
  */
 @Composable
 fun ShareCaptureHost(
@@ -138,19 +143,21 @@ fun ShareCaptureHost(
     Layout(
         content = {
             CompositionLocalProvider(LocalDensity provides cardDensity) {
+                // Recorded into the layer only, never painted onto the screen: whatever size the
+                // parent gives the host, no part of the card can show through.
                 Box(
                     modifier = Modifier.drawWithContent {
                         layer.record { this@drawWithContent.drawContent() }
-                        drawLayer(layer)
                     },
                     propagateMinConstraints = true,
                 ) { content() }
             }
         },
-        // A 0 × 0 clip: the card is drawn (and so recorded) but never seen.
+        // The host is as small as its parent allows (0 × 0 unless the parent insists on a
+        // minimum) and clips to that: the card is drawn (and so recorded) but never seen.
         modifier = modifier.clipToBounds().clearAndSetSemantics { },
-    ) { measurables, _ ->
+    ) { measurables, constraints ->
         val card = measurables.first().measure(Constraints.fixed(format.widthPx, format.heightPx))
-        layout(0, 0) { card.place(0, 0) }
+        layout(constraints.minWidth, constraints.minHeight) { card.place(0, 0) }
     }
 }

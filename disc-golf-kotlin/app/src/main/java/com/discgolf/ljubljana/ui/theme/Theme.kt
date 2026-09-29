@@ -17,6 +17,7 @@ import androidx.core.view.WindowCompat
 import com.discgolf.ljubljana.data.Fmt
 import com.discgolf.ljubljana.data.S
 import com.discgolf.ljubljana.data.ThemePref
+import kotlin.math.sign
 
 /** Score and rating colours for the current theme. */
 val LocalScoreColors = staticCompositionLocalOf { DaylightScores }
@@ -51,6 +52,16 @@ val ColorScheme.surfaceHigh: Color get() = surfaceContainerHigh
 
 @Composable @ReadOnlyComposable
 fun relParColor(diff: Int): Color = LocalScoreColors.current.forDiff(diff)
+
+/**
+ * The direction of an average against par as it reads to one decimal (Fmt.signed(x, 1)):
+ * 0 when it shows "0.0", so a +0.03 isn't coloured as a bogey next to a neutral-looking number.
+ */
+fun relParTenthsSign(avgVsPar: Float): Int = Math.round(avgVsPar * 10f).sign
+
+/** Colour for an average against par shown to one decimal; see [relParTenthsSign]. */
+@Composable @ReadOnlyComposable
+fun relParTenthsColor(avgVsPar: Float): Color = LocalScoreColors.current.forDiff(relParTenthsSign(avgVsPar))
 
 @Composable @ReadOnlyComposable
 fun ratingColor(rating: Float): Color = LocalScoreColors.current.forRating(rating)

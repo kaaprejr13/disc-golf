@@ -64,8 +64,9 @@ private fun StatLook.stickerEdge(): Dp = if (this == StatLook.SUN) 5.dp else 4.d
 
 /**
  * The ink frame: an ink shape with the fill inset by the outline on three sides and by the
- * press edge at the bottom. Drawn as two backgrounds rather than a border, so the inner corner
- * stays concentric with the outer one.
+ * press edge at the bottom ([pressFrame]). Drawn behind rather than as a border, so the inner
+ * corner stays concentric with the outer one. On the dark grounds the edge is the fill darkened,
+ * since ink would vanish against the pitch.
  */
 @Composable
 private fun StickerFrame(
@@ -77,10 +78,15 @@ private fun StickerFrame(
 ) {
     val look = statLook()
     val outline = look.stroke
+    val ink = DgTheme.accents.ink
     Box(
-        modifier = modifier
-            .background(DgTheme.accents.ink, RoundedCornerShape(corner))
-            .padding(start = outline, top = outline, end = outline, bottom = look.stickerEdge()),
+        modifier = modifier.pressFrame(
+            ink = ink,
+            edge = pressEdgeColor(fill, ink, MaterialTheme.colorScheme.background),
+            outline = outline,
+            bottom = look.stickerEdge(),
+            corner = corner,
+        ),
     ) {
         Box(
             modifier = Modifier

@@ -57,14 +57,28 @@ class ScoreComponentsTest {
     @Test fun ratingBandCutOffs() {
         assertEquals(RatingBand.EXCEPTIONAL, RatingBand.of(1.25f))
         assertEquals(RatingBand.EXCEPTIONAL, RatingBand.of(1.15f))
-        assertEquals(RatingBand.GREAT, RatingBand.of(1.1499f))
+        assertEquals(RatingBand.GREAT, RatingBand.of(1.144f))
         assertEquals(RatingBand.GREAT, RatingBand.of(1.05f))
         assertEquals(RatingBand.SOLID, RatingBand.of(1.0f))
         assertEquals(RatingBand.SOLID, RatingBand.of(0.95f))
         assertEquals(RatingBand.BELOW, RatingBand.of(0.91f))
         assertEquals(RatingBand.BELOW, RatingBand.of(0.85f))
-        assertEquals(RatingBand.ROUGH, RatingBand.of(0.8499f))
+        assertEquals(RatingBand.ROUGH, RatingBand.of(0.844f))
         assertEquals(RatingBand.ROUGH, RatingBand.of(0.2f))
+    }
+
+    /** A rating that READS as a cut-off is in that band: the number and its colour agree. */
+    @Test fun bandFollowsTheRatingAsShown() {
+        mapOf(
+            1.149f to RatingBand.EXCEPTIONAL, // shows "1.15"
+            1.049f to RatingBand.GREAT,       // "1.05"
+            0.949f to RatingBand.SOLID,       // "0.95"
+            0.849f to RatingBand.BELOW,       // "0.85"
+        ).forEach { (r, band) ->
+            assertEquals("rating $r shows ${ScoreStrings.ratingText(r)}", band, RatingBand.of(r))
+            assertEquals(DaylightScores.forBand(band), DaylightScores.forRating(r))
+        }
+        assertEquals("DGR 1.15, Exceptional", ScoreStrings.ratingDescription(1.149f))
     }
 
     @Test fun bandFillMatchesTheRatingColour() {
@@ -113,22 +127,33 @@ class ScoreComponentsTest {
         assertEquals("8, 4 nad parom", ScoreStrings.scoreDescription(8, 4))
     }
 
-    @Test fun stepperButtonsNameThePlayer() {
+    @Test fun stepperNamesThePlayer() {
         assertEquals("Decrease score for Bodo", ScoreStrings.decreaseScore("Bodo"))
         assertEquals("Increase score for Bodo", ScoreStrings.increaseScore("Bodo"))
+        assertEquals("Bodo: 4, par", ScoreStrings.playerScoreDescription("Bodo", 4, 4))
         S.lang = Lang.SI
         assertEquals("Zmanjšaj rezultat za Bodo", ScoreStrings.decreaseScore("Bodo"))
         assertEquals("Povečaj rezultat za Bodo", ScoreStrings.increaseScore("Bodo"))
+        assertEquals("Bodo: 3, birdie", ScoreStrings.playerScoreDescription("Bodo", 3, 4))
     }
 
-    @Test fun scorecardWordsUseTheCourseHoleNumberAndSlovenePlurals() {
-        assertEquals("Aleks, hole 12, par 3: 4, bogey", ScoreStrings.cellDescription("Aleks", 12, 3, 4))
-        assertEquals("Aleks, hole 12, par 3: not played", ScoreStrings.cellDescription("Aleks", 12, 3, null))
+    @Test fun scorecardSummaryUsesTheScreenTitleAndSlovenePlurals() {
         assertEquals("Scorecard, 1 hole, par 3", ScoreStrings.scorecardSummary(1, 3))
         S.lang = Lang.SI
-        assertEquals("Točkovnik, 2 luknji, par 6", ScoreStrings.scorecardSummary(2, 6))
-        assertEquals("Točkovnik, 3 luknje, par 9", ScoreStrings.scorecardSummary(3, 9))
-        assertEquals("Točkovnik, 18 lukenj, par 57", ScoreStrings.scorecardSummary(18, 57))
+        assertEquals("Rezultatna kartica, 2 luknji, par 6", ScoreStrings.scorecardSummary(2, 6))
+        assertEquals("Rezultatna kartica, 3 luknje, par 9", ScoreStrings.scorecardSummary(3, 9))
+        assertEquals("Rezultatna kartica, 18 lukenj, par 57", ScoreStrings.scorecardSummary(18, 57))
+    }
+
+    /** What the Scorecard itself says per cell: a back-nine start reads "hole 10", never "hole 1". */
+    @Test fun scorecardCellsSayTheCourseHoleNumber() {
+        val backNine = (10..18).map { HoleData(it, if (it == 14) 4 else 3) }
+        val rows = listOf(ScorecardRow("Aleks", listOf(4, 3, null)), ScorecardRow("Bodo", listOf(3)))
+        assertEquals("Aleks, hole 10, par 3: 4, bogey", scorecardCellDescription(backNine, rows, 0, 0, currentHoleIndex = 2))
+        assertEquals("Aleks, hole 12, par 3: not played, current hole", scorecardCellDescription(backNine, rows, 0, 2, currentHoleIndex = 2))
+        assertEquals("Bodo, hole 11, par 3: not played", scorecardCellDescription(backNine, rows, 1, 1, currentHoleIndex = null))
+        S.lang = Lang.SI
+        assertEquals("Aleks, luknja 12, par 3: ni vpisano, trenutna luknja", scorecardCellDescription(backNine, rows, 0, 2, 2))
     }
 
     // ── Scorecard totals ────────────────────────────────────────────────────

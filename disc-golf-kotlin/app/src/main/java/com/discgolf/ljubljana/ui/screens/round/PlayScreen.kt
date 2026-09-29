@@ -108,7 +108,7 @@ fun LiveStandingsCard(vm: GameViewModel) {
                 IconLabel(AppIcons.Standings, S.standings, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold)
                 val leader = ranks[0]; val lr = vm.totalScore(leader) - parSoFar
-                PlaceMedal(1, size = 18.dp)
+                PlaceMedal(1, size = 22.dp)
                 Text(" $leader ", style = MaterialTheme.typography.bodySmall)
                 Text(formatRelPar(lr), style = MaterialTheme.typography.bodySmall, color = relParColor(lr), fontWeight = FontWeight.Bold)
                 Icon(if (expanded) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(20.dp))

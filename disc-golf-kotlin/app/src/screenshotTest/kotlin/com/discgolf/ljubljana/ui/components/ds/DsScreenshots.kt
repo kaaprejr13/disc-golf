@@ -43,3 +43,38 @@ annotation class DsScreenshotPreviews
 @PreviewTest @DsScreenshotPreviews @Composable fun ConfirmDialogDaylight() = ConfirmDialogShowcase(ThemePref.LIGHT)
 @PreviewTest @DsScreenshotPreviews @Composable fun ConfirmDialogNeon() = ConfirmDialogShowcase(ThemePref.DARK)
 @PreviewTest @DsScreenshotPreviews @Composable fun ConfirmDialogSun() = ConfirmDialogShowcase(ThemePref.HIGH_CONTRAST)
+
+// ── Score and stat components ───────────────────────────────────────────────
+
+/** The DS set plus a 360 dp phone at 130 % text: the narrowest case the hero tile lays out side by side. */
+@Preview(name = "Default", widthDp = 412, showBackground = true)
+@Preview(name = "Large text", widthDp = 412, showBackground = true, fontScale = 2f)
+@Preview(name = "Slovene", widthDp = 412, showBackground = true, locale = "sl")
+@Preview(name = "Narrow", widthDp = 360, showBackground = true, fontScale = 1.3f)
+annotation class StatScreenshotPreviews
+
+/** Slovene at 200 %: the longest labels at the largest text. */
+@Preview(name = "Slovene large text", widthDp = 412, showBackground = true, fontScale = 2f, locale = "sl")
+annotation class SloveneLargePreview
+
+@PreviewTest @StatScreenshotPreviews @Composable fun RankedRowsDaylight() = RankedRowsShowcase(ThemePref.LIGHT)
+@PreviewTest @StatScreenshotPreviews @Composable fun RankedRowsNeon() = RankedRowsShowcase(ThemePref.DARK)
+@PreviewTest @StatScreenshotPreviews @Composable fun RankedRowsSun() = RankedRowsShowcase(ThemePref.HIGH_CONTRAST)
+
+@PreviewTest @StatScreenshotPreviews @Composable fun HeroTileDaylight() = HeroTileShowcase(ThemePref.LIGHT)
+@PreviewTest @StatScreenshotPreviews @Composable fun HeroTileNeon() = HeroTileShowcase(ThemePref.DARK)
+
+@PreviewTest @DsScreenshotPreviews @SloveneLargePreview @Composable fun ScorecardDaylight() = ScorecardShowcase(ThemePref.LIGHT)
+@PreviewTest @DsScreenshotPreviews @Composable fun ScorecardNeon() = ScorecardShowcase(ThemePref.DARK)
+@PreviewTest @DsScreenshotPreviews @Composable fun ScorecardSun() = ScorecardShowcase(ThemePref.HIGH_CONTRAST)
+
+@PreviewTest @DsScreenshotPreviews @Composable fun StickersDaylight() = StickersShowcase(ThemePref.LIGHT)
+@PreviewTest @DsScreenshotPreviews @Composable fun StickersNeon() = StickersShowcase(ThemePref.DARK)
+@PreviewTest @DsScreenshotPreviews @Composable fun StickersSun() = StickersShowcase(ThemePref.HIGH_CONTRAST)
+
+/** A short window at 200 % text in Slovene: the warning scrolls, both buttons stay reachable. */
+@Preview(name = "Short window", widthDp = 412, heightDp = 640, showBackground = true, fontScale = 2f, locale = "sl")
+annotation class ShortWindowPreview
+
+@PreviewTest @ShortWindowPreview @Composable fun TallConfirmSun() = TallConfirmShowcase(ThemePref.HIGH_CONTRAST)
+@PreviewTest @ShortWindowPreview @Composable fun TallConfirmDaylight() = TallConfirmShowcase(ThemePref.LIGHT)

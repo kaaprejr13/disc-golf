@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -147,7 +149,12 @@ fun BentoTile(
  * chip, a [RatingPill]), an optional trend line ([sub], [subIcon]) and, on the right, an
  * optional [sparkline] slot (128 × 52 dp) with its [sparklineCaption]. A chevron shows when the
  * tile opens something. At large font scales the sparkline moves under the number.
+ *
+ * The tile's row is measured with IntrinsicSize.Min so both sides share one height: [badge] and
+ * [sparkline] must not use SubcomposeLayout (BoxWithConstraints, LazyRow, Scorecard), which
+ * can't answer intrinsic measurements and throws.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HeroTile(
     label: String,
@@ -183,12 +190,19 @@ fun HeroTile(
                     )
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            // A flow, not a row: on a narrow phone the badge drops under the number instead of
+            // being squeezed into the leftover width (where "1.14" would break into "1.1").
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.s),
+                verticalArrangement = Arrangement.spacedBy(Space.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     value,
                     style = look.numbers(NumberStyles.hero.copy(fontSize = look.up(56.sp), lineHeight = look.up(56.sp))),
                     color = valueColor ?: scheme.onSurface,
                     maxLines = 1,
+                    softWrap = false,
                 )
                 badge?.invoke()
             }
@@ -306,6 +320,10 @@ internal fun packBentoRows(spans: List<Int>): List<List<Int>> {
  * A two-column tile grid with 8 dp gaps. Tiles sharing a row stretch to the taller one's height,
  * so a row never looks ragged; each item's content should fill the space it is given (the grid
  * hands it a fixed width and a minimum height).
+ *
+ * Rows are measured with IntrinsicSize.Min to find that height, so an item must not contain
+ * SubcomposeLayout (BoxWithConstraints, LazyRow, Scorecard): it can't answer intrinsic
+ * measurements and throws at runtime.
  */
 @Composable
 fun BentoGrid(modifier: Modifier = Modifier, content: BentoGridScope.() -> Unit) {

@@ -91,6 +91,27 @@ internal fun scorecardTotal(holes: List<HoleData>, scores: List<Int?>): Scorecar
 }
 
 /**
+ * What a score cell says: player, the course's own hole number (never the index, so a back-nine
+ * start reads "hole 10"), par, the score, and whether it is the hole being played.
+ */
+internal fun scorecardCellDescription(
+    holes: List<HoleData>,
+    rows: List<ScorecardRow>,
+    rowIndex: Int,
+    holeIndex: Int,
+    currentHoleIndex: Int?,
+): String {
+    val hole = holes[holeIndex]
+    return ScoreStrings.cellDescription(
+        name = rows[rowIndex].name,
+        holeNumber = hole.number,
+        par = hole.par,
+        score = rows[rowIndex].scores.getOrNull(holeIndex),
+        current = holeIndex == currentHoleIndex,
+    )
+}
+
+/**
  * Rows that lead: best against par among rows with a score. Against par, not strokes, so a
  * player a hole behind isn't "leading" on fewer throws. Nobody leads a one-player card, an
  * empty one, or one where everyone is level.
@@ -242,10 +263,10 @@ fun Scorecard(
                     .horizontalScroll(scroll, enabled = !fits)
                     .semantics { isTraversalGroup = true; traversalIndex = 1f },
             ) {
-                holes.forEachIndexed { h, hole ->
+                holes.forEachIndexed { h, _ ->
                     HoleColumn(
                         holeIndex = h,
-                        hole = hole,
+                        holes = holes,
                         rows = rows,
                         current = h == currentHoleIndex,
                         width = cellW,
@@ -295,9 +316,13 @@ private fun LabelCell(
             .padding(start = if (center) 2.dp else 10.dp, end = 2.dp),
         contentAlignment = if (center) Alignment.Center else Alignment.CenterStart,
     ) {
+        // Never wrap: at 200 % text a long label would otherwise break mid-word ("SKUPA" + "J")
+        // and maxLines would hide the rest. It shrinks first, then ends in "…" if it must.
         BasicText(
             text = text.uppercase(),
             style = style,
+            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
             maxLines = 1,
             autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
         )
@@ -307,7 +332,7 @@ private fun LabelCell(
 @Composable
 private fun HoleColumn(
     holeIndex: Int,
-    hole: HoleData,
+    holes: List<HoleData>,
     rows: List<ScorecardRow>,
     current: Boolean,
     width: Dp,
@@ -317,6 +342,7 @@ private fun HoleColumn(
     onCellClick: ((row: Int, hole: Int) -> Unit)?,
     selectedCell: ScorecardCell?,
 ) {
+    val hole = holes[holeIndex]
     val accents = DgTheme.accents
     val frameColor = accents.cta
     Column(
@@ -355,7 +381,7 @@ private fun HoleColumn(
             ScoreCell(
                 row = r,
                 holeIndex = holeIndex,
-                name = row.name,
+                description = scorecardCellDescription(holes, rows, r, holeIndex, if (current) holeIndex else null),
                 hole = hole,
                 score = row.scores.getOrNull(holeIndex),
                 background = if (r % 2 == 0) colors.rowA else colors.rowB,
@@ -373,7 +399,7 @@ private fun HoleColumn(
 private fun ScoreCell(
     row: Int,
     holeIndex: Int,
-    name: String,
+    description: String,
     hole: HoleData,
     score: Int?,
     background: Color,
@@ -384,7 +410,6 @@ private fun ScoreCell(
     onCellClick: ((row: Int, hole: Int) -> Unit)?,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val description = ScoreStrings.cellDescription(name, hole.number, hole.par, score)
     val editLabel = ScoreStrings.editScore
     val selectedShape = RoundedCornerShape(8.dp)
     Box(

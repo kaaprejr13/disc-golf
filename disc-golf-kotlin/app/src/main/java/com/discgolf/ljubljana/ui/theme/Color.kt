@@ -167,6 +167,12 @@ internal val SunScheme: ColorScheme = darkColorScheme(
 )
 
 /**
+ * A DGR rating as it is shown: rounded to the two decimals on screen. Bands are picked from this
+ * value, so the colour and band name always agree with the number next to them.
+ */
+fun shownDgr(rating: Float): Float = if (rating.isNaN()) rating else Math.round(rating * 100f) / 100f
+
+/**
  * Score colours relative to par, per scheme. Each also has a SHAPE in golf notation (see
  * ScoreGlyph), so the meaning survives glare and colour-blindness. [container] tints sit behind
  * the colour; text on them stays readable (≥ 4.5:1 in Daylight).
@@ -197,13 +203,19 @@ data class ScoreColors(
         else -> doubleContainer
     }
 
-    /** DGR bands (1.00 = a typical group round): Exceptional, Great, Solid, Below, Rough. */
-    fun forRating(rating: Float): Color = when {
-        rating >= 1.15f -> eagle
-        rating >= 1.05f -> birdie
-        rating >= 0.95f -> par
-        rating >= 0.85f -> bogey
-        else -> double
+    /**
+     * DGR bands (1.00 = a typical group round): Exceptional, Great, Solid, Below, Rough. Picked
+     * from the rating as shown ([shownDgr]), so a 1.149 that reads "1.15" is coloured as 1.15.
+     */
+    fun forRating(rating: Float): Color {
+        val shown = shownDgr(rating)
+        return when {
+            shown >= 1.15f -> eagle
+            shown >= 1.05f -> birdie
+            shown >= 0.95f -> par
+            shown >= 0.85f -> bogey
+            else -> double
+        }
     }
 
     /** Form = latest DGR minus the player's average. */
@@ -218,7 +230,8 @@ data class ScoreColors(
 
 internal val DaylightScores = ScoreColors(
     eagle = Color(0xFF3B4FD8), eagleContainer = Color(0xFFE3E7FF),
-    birdie = Color(0xFF1B7F3A), birdieContainer = Color(0xFFDDF2E3),
+    // #1A7838, a shade darker than the canvas' #1B7F3A: that one is 4.3:1 on its own container.
+    birdie = Color(0xFF1A7838), birdieContainer = Color(0xFFDDF2E3),
     par = Color(0xFF5F6368), parContainer = Color(0xFFECEDEE),
     bogey = Color(0xFF8A5A00), bogeyContainer = Color(0xFFFBEBCB),
     double = Color(0xFFC62828), doubleContainer = Color(0xFFFBE0E0),

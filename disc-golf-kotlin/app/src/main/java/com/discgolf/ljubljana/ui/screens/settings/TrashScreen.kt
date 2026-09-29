@@ -178,11 +178,12 @@ fun TrashItemCard(item: TrashedItem, vm: GameViewModel) {
     val timeAgo = remember(item.deletedAt, S.lang) {
         Fmt.relativeTime(System.currentTimeMillis(), item.deletedAt).replaceFirstChar { it.titlecase() }
     }
+    val label = remember(item, S.lang) { Fmt.trashLabel(item) }
 
     var confirmDelete by remember { mutableStateOf(false) }
     if (confirmDelete) {
         DestructiveConfirmDialog(
-            title = S.confirmDeleteForeverTitle, body = S.confirmDeleteForeverBody(item.label),
+            title = S.confirmDeleteForeverTitle, body = S.confirmDeleteForeverBody(label),
             confirmLabel = S.deleteForever,
             onConfirm = { confirmDelete = false; vm.permanentlyDelete(item.id) },
             onDismiss = { confirmDelete = false }
@@ -197,7 +198,7 @@ fun TrashItemCard(item: TrashedItem, vm: GameViewModel) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(item.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                    Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically) {

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,10 +21,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,13 +55,24 @@ internal annotation class DsPreviews
 private fun tr(en: String, si: String): String = if (S.lang == Lang.SI) si else en
 
 /**
- * One showcase in one look. The in-app language follows the preview's locale ("sl" is
- * Slovene) and is set before anything reads it. Every showcase sets it, English included, so
- * one recording can't leak Slovene into the next.
+ * Previews only: the in-app language follows the preview's locale ("sl" is Slovene), set
+ * before anything below reads it, English included, so one recording can't leak Slovene into
+ * the next; the previous language is put back when the preview leaves. [S.lang] is global app
+ * state, so outside the preview renderer this does nothing — in the app it would switch the
+ * whole UI to the phone's language.
  */
 @Composable
-internal fun DsShowcase(theme: ThemePref, content: @Composable ColumnScope.() -> Unit) {
+internal fun PreviewLanguage() {
+    if (!LocalInspectionMode.current) return
+    val previous = remember { S.lang }
     S.lang = if (LocalConfiguration.current.locales[0].language == "sl") Lang.SI else Lang.EN
+    DisposableEffect(Unit) { onDispose { S.lang = previous } }
+}
+
+/** One showcase in one look, in the preview's language ([PreviewLanguage]). */
+@Composable
+internal fun DsShowcase(theme: ThemePref, content: @Composable ColumnScope.() -> Unit) {
+    PreviewLanguage()
     DiscGolfTheme(theme) {
         Column(
             modifier = Modifier
@@ -116,7 +132,7 @@ internal fun ScaffoldShowcase(theme: ThemePref) = DsShowcase(theme) {
     ) {
         AppScaffold(
             title = tr("New round", "Nova igra"),
-            subtitle = tr("Ljubljana · 18 holes · par 58", "Ljubljana · 18 košev · par 58"),
+            subtitle = tr("Ljubljana · 18 holes · par 58", "Ljubljana · 18 lukenj · par 58"),
             onBack = {},
             actions = { DgIconButton(AppIcons.Settings, contentDescription = S.settings, onClick = {}) },
             bottomBar = { DgBottomBar(selected = DgTab.PLAY, onSelect = {}) },
@@ -143,6 +159,7 @@ internal fun ScaffoldShowcase(theme: ThemePref) = DsShowcase(theme) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ButtonsShowcase(theme: ThemePref) = DsShowcase(theme) {
     PrimaryCta(
@@ -169,7 +186,8 @@ internal fun ButtonsShowcase(theme: ThemePref) = DsShowcase(theme) {
         DgIconButton(AppIcons.Sun, contentDescription = S.themeSun, onClick = {}, enabled = false)
     }
     val accents = DgTheme.accents
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
+    // FlowRow: at 200 % text the three wrap onto new lines instead of squeezing each other.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         PressButton(
             text = tr("3 wins", "3 zmage"),
             onClick = {},

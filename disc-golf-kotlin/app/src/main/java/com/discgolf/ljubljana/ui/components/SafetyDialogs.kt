@@ -6,10 +6,14 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -78,11 +82,23 @@ internal fun DestructiveConfirmCard(
         contentColor = scheme.onSurface,
         border = if (sun) BorderStroke(2.dp, scheme.outlineVariant) else null,
     ) {
+        // Never taller than the window, even where the parent doesn't say so (a preview): the
+        // text below needs a bounded height to scroll in.
+        val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
         Column(
-            modifier = Modifier.padding(Space.xl),
+            modifier = Modifier
+                .heightIn(max = if (windowHeight > 0.dp) windowHeight else 2000.dp)
+                .padding(Space.xl),
             verticalArrangement = Arrangement.spacedBy(Space.xl),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
+            // The words scroll and the buttons don't: at 200 % text a long warning (the Slovene
+            // strobe one in Sun) is taller than the window, and both actions must stay reachable.
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Space.s),
+            ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.headlineMedium.copy(

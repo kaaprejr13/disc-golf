@@ -87,6 +87,19 @@ object Fmt {
         if (game.id >= PLAUSIBLE_EPOCH_MS) date(game.id) else game.date
 
     /**
+     * How a trashed item is named on screen. A game is named from its record ("18 Apr 2026 —
+     * Ljubljana — Aleks"), so the date follows the app language; the stored [TrashedItem.label]
+     * was written once in the phone's locale and is synced data, so it stays untouched and is
+     * shown only for players, courses, or a game without its record.
+     */
+    fun trashLabel(item: TrashedItem): String {
+        val game = item.gameRecord
+        if (item.type != "game" || game == null) return item.label
+        val winner = game.players.minByOrNull { it.total }?.name ?: ""
+        return "${roundDate(game)} — ${game.courseName} — $winner"
+    }
+
+    /**
      * "just now", "5 min ago", "2 h ago", "3 days ago", then months and years; in Slovene
      * "pravkar", "pred 5 min", "pred 2 h", "pred 3 dnevi". A [thenMs] in the future (another
      * phone's clock running ahead) reads as just now.

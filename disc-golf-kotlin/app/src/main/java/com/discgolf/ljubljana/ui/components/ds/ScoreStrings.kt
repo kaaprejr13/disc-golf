@@ -1,5 +1,6 @@
 package com.discgolf.ljubljana.ui.components.ds
 
+import com.discgolf.ljubljana.data.Fmt
 import com.discgolf.ljubljana.data.Lang
 import com.discgolf.ljubljana.data.S
 import com.discgolf.ljubljana.data.stats.FunText
@@ -41,6 +42,9 @@ object ScoreStrings {
     /** "4, par": what a score glyph says. */
     fun scoreDescription(score: Int, par: Int) = "$score, ${scoreName(score, par)}"
 
+    /** "Bodo: 4, par": a stepper's score, which has to say whose it is. */
+    fun playerScoreDescription(name: String, score: Int, par: Int) = "$name: ${scoreDescription(score, par)}"
+
     /** A total against par, in words ("even par", "3 over par", "2 under par"). */
     fun relParSpoken(diff: Int): String = when {
         diff == 0 -> tr("even par", "enako paru")
@@ -58,10 +62,14 @@ object ScoreStrings {
     val notPlayed get() = tr("not played", "ni vpisano")
     val editScore get() = tr("Edit score", "Uredi rezultat")
 
-    /** "Aleks, hole 3, par 3: 4, bogey". Hole is the course's own number, never an index. */
-    fun cellDescription(name: String, holeNumber: Int, par: Int, score: Int?): String =
+    /**
+     * "Aleks, hole 3, par 3: 4, bogey" (", current hole" on the hole being played). Hole is the
+     * course's own number, never an index.
+     */
+    fun cellDescription(name: String, holeNumber: Int, par: Int, score: Int?, current: Boolean = false): String =
         tr("$name, hole $holeNumber, par $par: ", "$name, luknja $holeNumber, par $par: ") +
-            (score?.let { scoreDescription(it, par) } ?: notPlayed)
+            (score?.let { scoreDescription(it, par) } ?: notPlayed) +
+            (if (current) tr(", current hole", ", trenutna luknja") else "")
 
     /** "Aleks, total 25, 1 over par, leader". */
     fun totalDescription(name: String, strokes: Int, vsPar: Int, played: Int, leader: Boolean): String {
@@ -70,10 +78,13 @@ object ScoreStrings {
         return if (leader) base + tr(", leader", ", vodilni") else base
     }
 
-    /** What the header rows say as one node: "Scorecard, 18 holes, par 57". */
+    /**
+     * What the header rows say as one node: "Scorecard, 18 holes, par 57". Same word as the
+     * screen title (S.scorecard), so TalkBack and the screen agree.
+     */
     fun scorecardSummary(holes: Int, par: Int): String = tr(
         "Scorecard, $holes ${if (holes == 1) "hole" else "holes"}, par $par",
-        "Točkovnik, $holes ${FunText.slPlural(holes, "luknja", "luknji", "luknje", "lukenj")}, par $par"
+        "Rezultatna kartica, $holes ${FunText.slPlural(holes, "luknja", "luknji", "luknje", "lukenj")}, par $par"
     )
 
     val legendEagle get() = "Eagle+"
@@ -90,15 +101,8 @@ object ScoreStrings {
         RatingBand.ROUGH -> tr("Rough", "Slabo")
     }
 
-    /**
-     * A rating with two decimals; Slovene takes a decimal comma. Independent of the device
-     * locale, like FunText.decimal. Deliberately tiny: a shared formatter replaces it later.
-     */
-    internal fun ratingText(rating: Float): String {
-        if (rating.isNaN()) return "–"
-        val s = String.format(Locale.ROOT, "%.2f", rating)
-        return if (S.lang == Lang.SI) s.replace('.', ',') else s
-    }
+    /** A rating with two decimals in the app language ([Fmt.dgr]); a dash when not rated yet. */
+    internal fun ratingText(rating: Float): String = if (rating.isNaN()) "–" else Fmt.dgr(rating)
 
     /** "DGR 1.14, Great" / "DGR 1,14, Odlično". */
     fun ratingDescription(rating: Float): String =

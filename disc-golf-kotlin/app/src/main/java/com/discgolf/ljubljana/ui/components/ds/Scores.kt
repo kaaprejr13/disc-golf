@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -25,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,7 +46,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -80,6 +81,7 @@ import com.discgolf.ljubljana.ui.theme.NumberStyles
 import com.discgolf.ljubljana.ui.theme.ScoreColors
 import com.discgolf.ljubljana.ui.theme.Space
 import com.discgolf.ljubljana.ui.theme.formatRelPar
+import com.discgolf.ljubljana.ui.theme.shownDgr
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -118,13 +120,20 @@ enum class RatingBand {
     EXCEPTIONAL, GREAT, SOLID, BELOW, ROUGH;
 
     companion object {
-        /** NaN (not rated yet) falls through to [ROUGH]; callers show it as unrated instead. */
-        fun of(rating: Float): RatingBand = when {
-            rating >= 1.15f -> EXCEPTIONAL
-            rating >= 1.05f -> GREAT
-            rating >= 0.95f -> SOLID
-            rating >= 0.85f -> BELOW
-            else -> ROUGH
+        /**
+         * Picked from the rating as shown ([shownDgr]): a 1.149 reads "1.15", so it is
+         * Exceptional, not Great. NaN (not rated yet) falls through to [ROUGH]; callers show
+         * it as unrated instead.
+         */
+        fun of(rating: Float): RatingBand {
+            val shown = shownDgr(rating)
+            return when {
+                shown >= 1.15f -> EXCEPTIONAL
+                shown >= 1.05f -> GREAT
+                shown >= 0.95f -> SOLID
+                shown >= 0.85f -> BELOW
+                else -> ROUGH
+            }
         }
     }
 }
@@ -340,11 +349,15 @@ private fun DrawScope.notationShape(round: Boolean, edge: Float, corner: Float, 
 /**
  * The Hole screen's − score + control. The ± targets are 56 dp (60 dp in Sun) and never move:
  * the glyph sits in a fixed slot the size of a button, and a changed score only springs inside
- * it (a small lift in the direction of the change, [Motion.scoreSpring]). The slot is a live
- * region, so TalkBack confirms every change ("5, bogey").
+ * it (a small lift in the direction of the change, [Motion.scoreSpring]).
  *
- * [name] is only spoken ("Decrease score for Bodo"); the row around the stepper shows it.
- * With [onScoreClick] the glyph becomes a button too (e.g. to open a number pad).
+ * TalkBack: the slot says whose score it is ("Bodo: 5, bogey") and becomes a live region once
+ * its own − or + has been used, so it confirms the player's changes but stays quiet when the
+ * screen swaps in the next hole's scores. Key each stepper by hole and player so a new hole
+ * starts a fresh, quiet stepper.
+ *
+ * [name] is only spoken; the row around the stepper shows it. With [onScoreClick] the glyph
+ * becomes a button too (e.g. to open a number pad).
  */
 @Composable
 fun ScoreStepper(
@@ -376,20 +389,23 @@ fun ScoreStepper(
         }
     }
 
-    val description = ScoreStrings.scoreDescription(score, par)
+    // Set by this stepper's own buttons, before the new score arrives, so the very first change
+    // is already announced.
+    var announce by remember { mutableStateOf(false) }
+    val description = ScoreStrings.playerScoreDescription(name, score, par)
     val enterScore = ScoreStrings.enterScore
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.s),
     ) {
-        StepButton(AppIcons.Remove, ScoreStrings.decreaseScore(name), score > minScore, onDecrease, look, button)
+        StepButton(AppIcons.Remove, ScoreStrings.decreaseScore(name), score > minScore, { announce = true; onDecrease() }, look, button)
         Box(
             modifier = Modifier
                 .size(button)
                 .clearAndSetSemantics {
                     contentDescription = description
-                    liveRegion = LiveRegionMode.Polite
+                    if (announce) liveRegion = LiveRegionMode.Polite
                     if (onScoreClick != null) {
                         role = Role.Button
                         onClick(label = enterScore) { onScoreClick(); true }
@@ -415,7 +431,7 @@ fun ScoreStepper(
                 },
             )
         }
-        StepButton(AppIcons.Add, ScoreStrings.increaseScore(name), score < maxScore, onIncrease, look, button)
+        StepButton(AppIcons.Add, ScoreStrings.increaseScore(name), score < maxScore, { announce = true; onIncrease() }, look, button)
     }
 }
 
@@ -475,11 +491,13 @@ fun RatingPill(rating: Float, modifier: Modifier = Modifier) {
             .padding(horizontal = Space.s, vertical = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
+        // Never wrap: squeezed, "1.14" would break per character and maxLines would show "1.1".
         Text(
             text = ScoreStrings.ratingText(rating),
             style = look.numbers(NumberStyles.inline.copy(fontWeight = FontWeight.Bold, fontSize = look.up(16.sp))),
             color = ink,
             maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -522,12 +540,16 @@ fun RankedRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.m),
     ) {
+        // At least 32 dp square, growing with the number: a fixed box would split "12" per
+        // character at large text and show only "1".
         Box(
             modifier = Modifier
-                .size(look.up(32.dp))
+                .heightIn(min = look.up(32.dp))
+                .widthIn(min = look.up(32.dp))
                 .clip(MaterialTheme.shapes.extraSmall)
                 .background(if (leader) accents.gold else scheme.surfaceContainerHigh)
-                .clearAndSetSemantics { contentDescription = rankDescription },
+                .clearAndSetSemantics { contentDescription = rankDescription }
+                .padding(horizontal = Space.xs),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -535,6 +557,7 @@ fun RankedRow(
                 style = look.numbers(NumberStyles.inline.copy(fontWeight = FontWeight.Bold, fontSize = look.up(18.sp), lineHeight = look.up(18.sp))),
                 color = if (leader) accents.onGold else scheme.onSurfaceVariant,
                 maxLines = 1,
+                softWrap = false,
             )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -568,13 +591,12 @@ fun RankedRow(
 internal annotation class StatPreviews
 
 /**
- * Renders [content] once per look: Daylight (LIGHT), Neon (DARK) and Sun (HIGH_CONTRAST). The
- * in-app language follows the preview locale ("sl" = Slovene) and is set before anything reads
- * it, English included, so one preview can't leak Slovene into the next.
+ * Renders [content] once per look: Daylight (LIGHT), Neon (DARK) and Sun (HIGH_CONTRAST), in
+ * the preview's language ([PreviewLanguage]).
  */
 @Composable
 internal fun StatShowcase(content: @Composable ColumnScope.() -> Unit) {
-    S.lang = if (LocalConfiguration.current.locales[0].language == "sl") Lang.SI else Lang.EN
+    PreviewLanguage()
     Column {
         for (pref in listOf(ThemePref.LIGHT, ThemePref.DARK, ThemePref.HIGH_CONTRAST)) {
             DiscGolfTheme(pref) {

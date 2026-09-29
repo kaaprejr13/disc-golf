@@ -50,15 +50,15 @@ enum class DgTab { HOME, PLAY, STATS, CREW }
 
 /**
  * Tab icons, in ONE place. Selected tabs use the filled glyph: a shape change, so the active tab
- * is not told by colour alone (Neon and Sun have no pill behind it). Stats has no filled form in
- * Material Symbols (its bars are already solid), so there the bolder label carries the change.
+ * is not told by colour alone (Neon and Sun have no pill behind it). Stats uses the podium bars,
+ * hollow and solid, because the plain bar chart has no filled form.
  */
 @Composable
 private fun DgTab.icon(selected: Boolean): ImageVector = when (this) {
     DgTab.HOME -> if (selected) AppIcons.HomeFilled else AppIcons.Home
     // A disc seen from above, like the ring-and-centre glyph on the canvas.
     DgTab.PLAY -> if (selected) AppIcons.DiscFilled else AppIcons.Disc
-    DgTab.STATS -> AppIcons.Stats
+    DgTab.STATS -> if (selected) AppIcons.StandingsFilled else AppIcons.Standings
     DgTab.CREW -> if (selected) AppIcons.CrewFilled else AppIcons.Crew
 }
 

@@ -215,6 +215,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setLanguage(lang: Lang) {
         S.lang = lang
+        // The engine caches text it formats (head-to-head meeting dates), so it must not
+        // outlive the language it was built in.
+        statsCache = null
         repo.saveLang(lang)
         _state.value = _state.value.copy(lang = lang)
     }

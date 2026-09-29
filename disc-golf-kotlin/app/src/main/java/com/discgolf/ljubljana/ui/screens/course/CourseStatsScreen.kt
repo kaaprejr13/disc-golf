@@ -183,7 +183,7 @@ fun HoleStatCard(hs: CourseHoleStat) {
                     Text(Fmt.decimal(hs.avgScore, 2), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold)
                     val rel = hs.avgVsPar
-                    val relColor = relParColor(if (rel > 0) 1 else if (rel < 0) -1 else 0)
+                    val relColor = relParTenthsColor(rel)
                     Surface(shape = RoundedCornerShape(8.dp), color = relColor.copy(alpha = 0.15f)) {
                         Text(Fmt.signed(rel, 1),
                             Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
