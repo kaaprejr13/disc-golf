@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -102,7 +99,6 @@ fun SummaryScreen(vm: GameViewModel) {
     val ph = state.playingHoles
     val playPar = vm.playingTotalPar()
     val rankings = remember(state.scores, state.throwOrder) { vm.getRankings() }
-    val emojis = listOf("🥇", "🥈", "🥉")
     val context = LocalContext.current
     val sharePicture = remember { Picture() }
 
@@ -143,7 +139,8 @@ fun SummaryScreen(vm: GameViewModel) {
                     ElevatedCard(modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                         Column(Modifier.padding(24.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("🏆", fontSize = 48.sp); Spacer(Modifier.height(4.dp))
+                            Icon(AppIcons.Trophy, null, Modifier.size(52.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Spacer(Modifier.height(4.dp))
                             Text(winner, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer)
                             Text("${S.throws(wt)} · ${formatRelPar(wr)}", style = MaterialTheme.typography.titleMedium,
@@ -180,7 +177,7 @@ fun SummaryScreen(vm: GameViewModel) {
                             }
                         },
                         leadingContent = {
-                            if (i < 3) Text(emojis[i], fontSize = 24.sp)
+                            if (i < 3) PlaceMedal(i + 1, size = 32.dp)
                             else CircleIcon(MaterialTheme.colorScheme.surfaceVariant, 32) {
                                 Text("${i + 1}", fontSize = 14.sp, fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -248,16 +245,16 @@ fun SummaryScreen(vm: GameViewModel) {
                 onClick = { shareBitmap(context, pictureToBitmap(sharePicture), S.importFailed) },
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
-                Icon(Icons.Outlined.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.shareImage)
+                Icon(AppIcons.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.shareImage)
             }
 
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = { vm.navigateTo(Screen.HISTORY) }, modifier = Modifier.weight(1f).height(56.dp)) {
-                    Icon(Icons.Outlined.BarChart, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.history)
+                    Icon(AppIcons.Stats, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.history)
                 }
                 Button(onClick = { vm.newGame() }, modifier = Modifier.weight(1f).height(56.dp)) {
-                    Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.newGame)
+                    Icon(AppIcons.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.newGame)
                 }
             }
         }
@@ -270,15 +267,17 @@ fun NetResultsCard(net: List<NetStanding>) {
         colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("⚖️", fontSize = 18.sp); Spacer(Modifier.width(8.dp))
+                Icon(AppIcons.Handicap, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Spacer(Modifier.width(8.dp))
                 Text(S.netResults, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(10.dp))
             net.forEachIndexed { i, ns ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (i == 0) "🥇" else "${i + 1}.", modifier = Modifier.width(30.dp),
-                        fontSize = if (i == 0) 18.sp else 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(Modifier.width(30.dp)) {
+                        if (i == 0) PlaceMedal(1, size = 22.dp)
+                        else Text("${i + 1}.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Text(ns.name, modifier = Modifier.weight(1f),
                         fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Medium)
                     Text("${formatRelPar(ns.grossRelPar)} · ${S.handicapShort} ${ns.handicap}",
@@ -298,25 +297,38 @@ fun PredictionsReveal(predictions: Map<String, PodiumPick>, actualWinner: String
     if (predictions.isEmpty()) return
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text("🔮 ${S.predictionsTitle}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            IconLabel(AppIcons.Prediction, S.predictionsTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             predictions.forEach { (predictor, pick) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(predictor.take(8), Modifier.weight(1f), fontWeight = FontWeight.Medium, maxLines = 1)
                     if (pick.winner.isNotBlank()) {
                         val ok = pick.winner == actualWinner
-                        Text("🏆 ${pick.winner.take(6)} ${if (ok) "✓" else "✗"}", fontSize = 12.sp,
-                            color = if (ok) ScoreBirdie else MaterialTheme.colorScheme.onSurfaceVariant)
+                        PickResult(winnerPick = true, name = pick.winner.take(6), ok = ok)
                     }
                     Spacer(Modifier.width(8.dp))
                     if (pick.loser.isNotBlank()) {
                         val ok = pick.loser == actualLoser
-                        Text("💩 ${pick.loser.take(6)} ${if (ok) "✓" else "✗"}", fontSize = 12.sp,
-                            color = if (ok) ScoreBirdie else MaterialTheme.colorScheme.onSurfaceVariant)
+                        PickResult(winnerPick = false, name = pick.loser.take(6), ok = ok)
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * One revealed pick: which call it was, who, and whether it landed. Right/wrong is carried by the
+ * check/cross glyph and its spoken label, not by the colour alone.
+ */
+@Composable
+private fun PickResult(winnerPick: Boolean, name: String, ok: Boolean) {
+    val c = if (ok) ScoreBirdie else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Icon(if (winnerPick) AppIcons.Trophy else AppIcons.ThumbDown,
+            if (winnerPick) S.predictWinner else S.predictLoser, Modifier.size(14.dp), tint = c)
+        Text(name, fontSize = 12.sp, color = c)
+        Icon(if (ok) AppIcons.Check else AppIcons.Close, if (ok) S.correct else S.wrong, Modifier.size(14.dp), tint = c)
     }
 }
 
@@ -325,7 +337,7 @@ fun PredictionsReveal(predictions: Map<String, PodiumPick>, actualWinner: String
 fun MvpVoteCard(vm: GameViewModel, gameId: Long, players: List<String>, votes: List<String>) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Text("⭐ ${S.voteMvp}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            IconLabel(AppIcons.Star, S.voteMvp, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(S.tapToVote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             players.chunked(3).forEach { row ->

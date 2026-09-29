@@ -6,8 +6,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -138,7 +136,7 @@ fun DataProblemCard(files: List<File>, onResume: () -> Unit) {
     ) {
         Column(Modifier.padding(16.dp).fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.ErrorOutline, null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                Icon(AppIcons.Error, null, tint = MaterialTheme.colorScheme.onErrorContainer)
                 Spacer(Modifier.width(10.dp))
                 Text(S.dataProblemTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onErrorContainer)

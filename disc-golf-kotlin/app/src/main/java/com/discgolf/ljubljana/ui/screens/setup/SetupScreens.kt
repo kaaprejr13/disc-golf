@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -101,13 +98,13 @@ fun SelectCourseScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.chooseCourse) },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(AppIcons.Back, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (state.courses.isEmpty()) {
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(32.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Outlined.Map, null, Modifier.size(48.dp),
+                        Icon(AppIcons.Course, null, Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                         Spacer(Modifier.height(8.dp))
                         Text(S.noCourses, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -147,7 +144,7 @@ fun GameModeScreen(vm: GameViewModel) {
         TopAppBar(
             title = { Text(S.gameMode) },
             navigationIcon = { IconButton(onClick = { vm.back() }) {
-                Icon(Icons.Filled.ArrowBack, S.back) } },
+                Icon(AppIcons.Back, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
         )
 
@@ -168,7 +165,7 @@ fun GameModeScreen(vm: GameViewModel) {
             // ── Normal Mode ──
             item {
                 Spacer(Modifier.height(4.dp))
-                Text("🎯 ${S.normalGame}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                IconLabel(AppIcons.Target, S.normalGame, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
 
             // Full round
@@ -183,8 +180,8 @@ fun GameModeScreen(vm: GameViewModel) {
                             color = MaterialTheme.colorScheme.onPrimaryContainer) },
                         supportingContent = { Text("${S.holes(course.totalHoles)} · ${S.par} ${course.totalPar}",
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)) },
-                        leadingContent = { Text("⛳", fontSize = 28.sp) },
-                        trailingContent = { Icon(Icons.Filled.ArrowForward, null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
+                        leadingContent = { Icon(AppIcons.Hole, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) },
+                        trailingContent = { Icon(AppIcons.Forward, null, tint = MaterialTheme.colorScheme.onPrimaryContainer) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                     )
                 }
@@ -200,7 +197,7 @@ fun GameModeScreen(vm: GameViewModel) {
                             colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f))
                         ) {
                             Column(Modifier.padding(16.dp)) {
-                                Text("1️⃣", fontSize = 24.sp)
+                                Icon(AppIcons.FirstHalf, null, Modifier.size(28.dp))
                                 Spacer(Modifier.height(4.dp))
                                 Text(S.firstHalf, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text(S.holesRange(1, mid), style = MaterialTheme.typography.bodySmall,
@@ -216,7 +213,7 @@ fun GameModeScreen(vm: GameViewModel) {
                             colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f))
                         ) {
                             Column(Modifier.padding(16.dp)) {
-                                Text("2️⃣", fontSize = 24.sp)
+                                Icon(AppIcons.SecondHalf, null, Modifier.size(28.dp))
                                 Spacer(Modifier.height(4.dp))
                                 Text(S.secondHalf, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text(S.holesRange(mid + 1, course.totalHoles), style = MaterialTheme.typography.bodySmall,
@@ -232,7 +229,7 @@ fun GameModeScreen(vm: GameViewModel) {
             // ── Challenger Mode ──
             item {
                 Spacer(Modifier.height(8.dp))
-                Text("🎲 ${S.challengerGame}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                IconLabel(AppIcons.Dice, S.challengerGame, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
 
             // Random roll button
@@ -247,8 +244,8 @@ fun GameModeScreen(vm: GameViewModel) {
                             color = MaterialTheme.colorScheme.onTertiaryContainer) },
                         supportingContent = { Text(S.challengerGameDesc,
                             color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)) },
-                        leadingContent = { Text("🎲", fontSize = 28.sp) },
-                        trailingContent = { Icon(Icons.Filled.ArrowForward, null, tint = MaterialTheme.colorScheme.onTertiaryContainer) },
+                        leadingContent = { Icon(AppIcons.Dice, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer) },
+                        trailingContent = { Icon(AppIcons.Forward, null, tint = MaterialTheme.colorScheme.onTertiaryContainer) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
                     )
                 }
@@ -287,7 +284,7 @@ fun ChallengerModeCard(mode: ChallengerMode) {
                 },
                 trailingContent = {
                     Icon(
-                        if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        if (expanded) AppIcons.ExpandLess else AppIcons.ExpandMore,
                         null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -318,7 +315,7 @@ fun SetupScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(course.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(AppIcons.Back, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.padding(horizontal = 16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 12.dp)) {
@@ -326,9 +323,11 @@ fun SetupScreen(vm: GameViewModel) {
                 SuggestionChip(onClick = {}, label = { Text(S.holes(ph.size)) })
                 SuggestionChip(onClick = {}, label = { Text("${S.par} ${ph.sumOf { it.par }}") })
                 val halfLabel = when (state.halfRound) {
-                    "first" -> S.firstHalf; "second" -> S.secondHalf; "reverse" -> "🔀"; else -> null
+                    "first" -> S.firstHalf; "second" -> S.secondHalf; else -> null
                 }
                 if (halfLabel != null) SuggestionChip(onClick = {}, label = { Text(halfLabel) })
+                if (state.halfRound == "reverse") SuggestionChip(onClick = {},
+                    label = { Icon(AppIcons.Reverse, S.challengerName("reverse_nine"), Modifier.size(18.dp)) })
             }
             // Show challenger mode banner
             val mode = state.challengerMode
@@ -359,7 +358,7 @@ fun SetupScreen(vm: GameViewModel) {
                     keyboardActions = KeyboardActions(onDone = { vm.addPlayer(nameInput); nameInput = ""; focusManager.clearFocus() }))
                 FloatingActionButton(onClick = { vm.addPlayer(nameInput); nameInput = "" },
                     containerColor = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp)) {
-                    Icon(Icons.Filled.Add, S.add)
+                    Icon(AppIcons.Add, S.add)
                 }
             }
             val available = state.savedPlayers.filter { it !in state.players }
@@ -370,7 +369,7 @@ fun SetupScreen(vm: GameViewModel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     available.forEach { p ->
                         SuggestionChip(onClick = { vm.addPlayer(p) }, label = { Text(p) },
-                            icon = { Icon(Icons.Filled.Add, null, Modifier.size(16.dp)) })
+                            icon = { Icon(AppIcons.Add, null, Modifier.size(16.dp)) })
                     }
                 }
             }
@@ -378,7 +377,7 @@ fun SetupScreen(vm: GameViewModel) {
             if (state.players.isEmpty()) {
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(32.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Outlined.Group, null, Modifier.size(48.dp),
+                        Icon(AppIcons.Crew, null, Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                         Spacer(Modifier.height(8.dp))
                         Text(S.addAtLeast2, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -402,7 +401,7 @@ fun SetupScreen(vm: GameViewModel) {
                                 }
                             },
                             trailingContent = { IconButton(onClick = { vm.removePlayer(player) }) {
-                                Icon(Icons.Outlined.Close, null, tint = MaterialTheme.colorScheme.error) } },
+                                Icon(AppIcons.Close, S.remove, tint = MaterialTheme.colorScheme.error) } },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                     }
                 }
@@ -411,7 +410,7 @@ fun SetupScreen(vm: GameViewModel) {
             val isPairs = state.challengerMode?.isPairs == true
             if (isPairs && state.players.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-                    Text("🤝", fontSize = 16.sp)
+                    Icon(AppIcons.Pairs, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(8.dp))
                     Text(S.pairsHint, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -419,7 +418,7 @@ fun SetupScreen(vm: GameViewModel) {
             }
             Button(onClick = { vm.randomizeOrder() }, modifier = Modifier.fillMaxWidth().height(56.dp),
                 enabled = state.players.size >= (if (isPairs) 2 else 1)) {
-                Icon(Icons.Filled.Shuffle, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+                Icon(AppIcons.Shuffle, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
                 Text(if (isPairs) S.makePairs else S.randomizeOrder, style = MaterialTheme.typography.labelLarge)
             }
         }

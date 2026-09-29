@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -121,7 +118,7 @@ fun OrderScreen(vm: GameViewModel, isNext: Boolean) {
             title = { Text(if (isNext) "${S.hole} ${state.currentHole} — ${S.throwOrder}" else S.startingOrder) },
             navigationIcon = {
                 if (isNext) {
-                    IconButton(onClick = { confirmBack = true }) { Icon(Icons.Filled.ArrowBack, S.back) }
+                    IconButton(onClick = { confirmBack = true }) { Icon(AppIcons.Back, S.back) }
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
@@ -158,7 +155,7 @@ fun OrderScreen(vm: GameViewModel, isNext: Boolean) {
                         },
                         trailingContent = if (isFirst) { {
                             AssistChip(onClick = {}, label = { Text(S.tee, fontSize = 12.sp) },
-                                leadingIcon = { Text("🥏", fontSize = 14.sp) })
+                                leadingIcon = { Icon(AppIcons.Disc, null, Modifier.size(16.dp)) })
                         } } else null,
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                 }
@@ -197,14 +194,14 @@ fun OrderScreen(vm: GameViewModel, isNext: Boolean) {
         if (isNext) {
             TextButton(onClick = { vm.goBackToHole() },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Icon(Icons.Filled.Undo, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                Icon(AppIcons.Undo, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                 Text(S.undoLastHole)
             }
         }
         Button(onClick = { if (isNext) vm.continueToHole() else vm.startGame() },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(56.dp)) {
             Text(if (isNext) S.playHole(state.currentHole) else S.startGame, style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.width(4.dp)); Icon(Icons.Filled.ArrowForward, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(4.dp)); Icon(AppIcons.Forward, null, Modifier.size(18.dp))
         }
     }
 }
@@ -216,11 +213,11 @@ fun PredictionsCard(vm: GameViewModel, players: List<String>, predictions: Map<S
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
-                Text("🔮 ${S.predictionsTitle}", style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                IconLabel(AppIcons.Prediction, S.predictionsTitle, Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text("${predictions.size}/${players.size}", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, Modifier.size(20.dp))
+                Icon(if (expanded) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(20.dp))
             }
             if (expanded) {
                 Text(S.predictionsHint, style = MaterialTheme.typography.bodySmall,
@@ -231,10 +228,10 @@ fun PredictionsCard(vm: GameViewModel, players: List<String>, predictions: Map<S
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(predictor.take(8), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium, maxLines = 1)
-                        Text("🏆", fontSize = 13.sp)
+                        Icon(AppIcons.Trophy, S.predictWinner, Modifier.size(16.dp))
                         PlayerDropdown(S.predictWinner, pick?.winner, players) { w -> vm.setPrediction(predictor, w, pick?.loser ?: "") }
                         Spacer(Modifier.width(4.dp))
-                        Text("💩", fontSize = 13.sp)
+                        Icon(AppIcons.ThumbDown, S.predictLoser, Modifier.size(16.dp))
                         PlayerDropdown(S.predictLoser, pick?.loser, players) { l -> vm.setPrediction(predictor, pick?.winner ?: "", l) }
                     }
                 }

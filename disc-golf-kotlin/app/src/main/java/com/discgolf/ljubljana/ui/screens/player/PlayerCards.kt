@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -102,7 +99,8 @@ fun CoachReportCard(lines: List<String>) {
         colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("🧠", fontSize = 18.sp); Spacer(Modifier.width(8.dp))
+                Icon(AppIcons.Scouting, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Spacer(Modifier.width(8.dp))
                 Text(S.scoutingReport, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
@@ -241,10 +239,12 @@ fun HoleTargetsCard(targets: List<HoleTarget>) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("H${t.number}", style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                    if (t.attack) Text("🎯", fontSize = 11.sp)
+                                    if (t.attack) Icon(AppIcons.Target, S.attackHole, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
                                 }
                                 Text("${S.targetLabel} ${t.target}", style = MaterialTheme.typography.bodySmall)
-                                Text("🐦 ${Fmt.percent(t.birdiePct)}", fontSize = 10.sp, color = ScoreBirdie)
+                                IconLabel(AppIcons.Birdie, Fmt.percent(t.birdiePct),
+                                    style = LocalTextStyle.current.copy(fontSize = 10.sp), color = ScoreBirdie,
+                                    iconSize = 12.dp, gap = 2.dp, iconDescription = S.birdie)
                             }
                         }
                     }

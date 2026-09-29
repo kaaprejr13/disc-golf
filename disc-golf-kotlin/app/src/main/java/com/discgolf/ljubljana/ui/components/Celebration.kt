@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -124,11 +121,13 @@ fun CelebrationBanner(ace: Boolean, pbNames: List<String>) {
                 modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("🎉", fontSize = 22.sp); Spacer(Modifier.width(8.dp))
+                    Icon(AppIcons.Celebrate, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                    Spacer(Modifier.width(8.dp))
                     Text(if (ace) S.aceBanner else S.pbBannerFor(pbNames.joinToString(", ")),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                    Spacer(Modifier.width(8.dp)); Text("🎉", fontSize = 22.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Icon(AppIcons.Celebrate, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
                 }
             }
             Canvas(Modifier.matchParentSize()) {

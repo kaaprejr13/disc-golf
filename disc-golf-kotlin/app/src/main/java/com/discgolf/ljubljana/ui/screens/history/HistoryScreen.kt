@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -123,7 +120,7 @@ fun HistoryScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.historyStats) },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(AppIcons.Back, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -135,11 +132,11 @@ fun HistoryScreen(vm: GameViewModel) {
                             supportingContent = { Text(statsCourse.name) },
                             leadingContent = {
                                 CircleIcon(MaterialTheme.colorScheme.tertiaryContainer, 40) {
-                                    Icon(Icons.Outlined.Map, null, Modifier.size(22.dp),
+                                    Icon(AppIcons.Course, null, Modifier.size(22.dp),
                                         tint = MaterialTheme.colorScheme.onTertiaryContainer)
                                 }
                             },
-                            trailingContent = { Icon(Icons.Filled.ChevronRight, null,
+                            trailingContent = { Icon(AppIcons.ChevronRight, null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                     }
@@ -165,7 +162,7 @@ fun HistoryScreen(vm: GameViewModel) {
                                     Spacer(Modifier.width(4.dp))
                                 }
                                 RatingBadge(s.avgRating)
-                                Icon(Icons.Filled.ChevronRight, null, Modifier.size(20.dp),
+                                Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                             }
                             Spacer(Modifier.height(12.dp))
@@ -190,7 +187,7 @@ fun HistoryScreen(vm: GameViewModel) {
                 item {
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(32.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Outlined.SportsGolf, null, Modifier.size(48.dp),
+                            Icon(AppIcons.Round, null, Modifier.size(48.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                             Spacer(Modifier.height(8.dp))
                             Text(S.noGamesYet, style = MaterialTheme.typography.bodyMedium,
@@ -204,7 +201,7 @@ fun HistoryScreen(vm: GameViewModel) {
                     Spacer(Modifier.height(4.dp))
                     TextButton(onClick = { showClearConfirm = true }, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                        Icon(Icons.Outlined.DeleteForever, null, Modifier.size(18.dp))
+                        Icon(AppIcons.DeleteForever, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp)); Text(S.clearAllHistory)
                     }
                 }
@@ -243,14 +240,16 @@ fun GameHistoryCard(game: GameRecord, vm: GameViewModel) {
                                 shape = RoundedCornerShape(6.dp),
                                 color = MaterialTheme.colorScheme.secondaryContainer
                             ) {
-                                val halfText = when (game.halfRound) {
-                                    "first" -> "1️⃣ ${S.firstHalf}"
-                                    "second" -> "2️⃣ ${S.secondHalf}"
-                                    "reverse" -> "🔀"
-                                    else -> ""
+                                val chip = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                val chipStyle = LocalTextStyle.current.copy(fontSize = 10.sp)
+                                when (game.halfRound) {
+                                    "first" -> IconLabel(AppIcons.FirstHalf, S.firstHalf, chip, style = chipStyle,
+                                        fontWeight = FontWeight.Bold, iconSize = 12.dp, gap = 3.dp)
+                                    "second" -> IconLabel(AppIcons.SecondHalf, S.secondHalf, chip, style = chipStyle,
+                                        fontWeight = FontWeight.Bold, iconSize = 12.dp, gap = 3.dp)
+                                    "reverse" -> Icon(AppIcons.Reverse, S.challengerName("reverse_nine"), chip.size(12.dp))
+                                    else -> {}
                                 }
-                                Text(halfText, Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -258,13 +257,14 @@ fun GameHistoryCard(game: GameRecord, vm: GameViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
                 }
                 IconButton(onClick = { vm.deleteGame(game.id) }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Outlined.Delete, S.delete, Modifier.size(18.dp),
+                    Icon(AppIcons.Delete, S.delete, Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                 }
             }
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("🏆", fontSize = 18.sp); Spacer(Modifier.width(6.dp))
+                Icon(AppIcons.Trophy, S.winner, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(6.dp))
                 Text(winner.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(6.dp))
                 Text("${winner.total} (${formatRelPar(winner.relPar)})", style = MaterialTheme.typography.bodyMedium,

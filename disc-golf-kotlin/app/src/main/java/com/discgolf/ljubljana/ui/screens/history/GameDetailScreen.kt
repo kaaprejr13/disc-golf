@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -111,11 +108,11 @@ fun GameDetailScreen(vm: GameViewModel) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(AppIcons.Back, S.back) } },
             actions = {
                 if (playedHoles != null) {
                     IconButton(onClick = { editMode = !editMode }) {
-                        Icon(if (editMode) Icons.Filled.Done else Icons.Filled.Edit,
+                        Icon(if (editMode) AppIcons.Check else AppIcons.Edit,
                             if (editMode) S.doneEditing else S.editScores)
                     }
                 }
@@ -123,7 +120,6 @@ fun GameDetailScreen(vm: GameViewModel) {
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
             val sorted = game.players.sortedBy { it.total }
-            val emojis = listOf("🥇", "🥈", "🥉")
             sorted.forEachIndexed { i, p ->
                 Card(modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                     colors = CardDefaults.cardColors(
@@ -137,7 +133,7 @@ fun GameDetailScreen(vm: GameViewModel) {
                             }
                         },
                         leadingContent = {
-                            if (i < 3) Text(emojis[i], fontSize = 22.sp)
+                            if (i < 3) PlaceMedal(i + 1)
                             else Text("  ${i + 1}.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         },
                         trailingContent = { RatingBadge(p.rating.overall) },

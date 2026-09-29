@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -165,7 +162,7 @@ fun SettingsScreen(vm: GameViewModel) {
                 }
             },
             navigationIcon = { IconButton(onClick = { vm.back() }) {
-                Icon(Icons.Filled.ArrowBack, S.back) } },
+                Icon(AppIcons.Back, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
 
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -179,13 +176,13 @@ fun SettingsScreen(vm: GameViewModel) {
                             selected = lang == Lang.EN,
                             onClick = { vm.setLanguage(Lang.EN) },
                             label = { Text(S.english) },
-                            leadingIcon = if (lang == Lang.EN) { { Text("🇬🇧", fontSize = 16.sp) } } else null
+                            leadingIcon = if (lang == Lang.EN) { { Icon(AppIcons.Check, null, Modifier.size(16.dp)) } } else null
                         )
                         FilterChip(
                             selected = lang == Lang.SI,
                             onClick = { vm.setLanguage(Lang.SI) },
                             label = { Text(S.slovenian) },
-                            leadingIcon = if (lang == Lang.SI) { { Text("🇸🇮", fontSize = 16.sp) } } else null
+                            leadingIcon = if (lang == Lang.SI) { { Icon(AppIcons.Check, null, Modifier.size(16.dp)) } } else null
                         )
                     }
                 }
@@ -212,7 +209,7 @@ fun SettingsScreen(vm: GameViewModel) {
                                 onClick = { vm.setThemePref(pref) },
                                 label = { Text(label) },
                                 leadingIcon = if (state.themePref == pref) {
-                                    { Icon(Icons.Filled.Check, null, Modifier.size(16.dp)) }
+                                    { Icon(AppIcons.Check, null, Modifier.size(16.dp)) }
                                 } else null
                             )
                         }
@@ -227,8 +224,8 @@ fun SettingsScreen(vm: GameViewModel) {
                     headlineContent = { Text(S.manageCourses, fontWeight = FontWeight.SemiBold) },
                     supportingContent = { Text(S.courses(state.courses.size)) },
                     leadingContent = { CircleIcon(MaterialTheme.colorScheme.primaryContainer) {
-                        Icon(Icons.Outlined.Map, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) } },
-                    trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        Icon(AppIcons.Course, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) } },
+                    trailingContent = { Icon(AppIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent))
             }
 
@@ -241,7 +238,9 @@ fun SettingsScreen(vm: GameViewModel) {
                         CircleIcon(
                             if (state.handicapEnabled) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.surfaceVariant
-                        ) { Text("⚖️", fontSize = 18.sp) }
+                        ) { Icon(AppIcons.Handicap, null, Modifier.size(20.dp),
+                            tint = if (state.handicapEnabled) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant) }
                     },
                     trailingContent = {
                         Switch(checked = state.handicapEnabled, onCheckedChange = { vm.setHandicapEnabled(it) })
@@ -260,7 +259,9 @@ fun SettingsScreen(vm: GameViewModel) {
                             if (state.strobeMode) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.surfaceVariant
                         ) {
-                            Text("⚡", fontSize = 20.sp)
+                            Icon(AppIcons.Bolt, null, Modifier.size(22.dp),
+                            tint = if (state.strobeMode) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     },
                     trailingContent = {
@@ -292,7 +293,9 @@ fun SettingsScreen(vm: GameViewModel) {
                         CircleIcon(
                             if (state.remindersEnabled) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.surfaceVariant
-                        ) { Text("🔔", fontSize = 18.sp) }
+                        ) { Icon(AppIcons.Bell, null, Modifier.size(20.dp),
+                            tint = if (state.remindersEnabled) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant) }
                     },
                     trailingContent = {
                         Switch(
@@ -320,8 +323,8 @@ fun SettingsScreen(vm: GameViewModel) {
                     headlineContent = { Text(S.managePlayers, fontWeight = FontWeight.SemiBold) },
                     supportingContent = { Text(S.players(state.savedPlayers.size)) },
                     leadingContent = { CircleIcon(MaterialTheme.colorScheme.tertiaryContainer) {
-                        Icon(Icons.Outlined.Group, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer) } },
-                    trailingContent = { Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        Icon(AppIcons.Crew, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer) } },
+                    trailingContent = { Icon(AppIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent))
             }
 
@@ -329,7 +332,7 @@ fun SettingsScreen(vm: GameViewModel) {
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircleIcon(MaterialTheme.colorScheme.primaryContainer) {
-                        Icon(Icons.Outlined.Person, null, Modifier.size(22.dp),
+                        Icon(AppIcons.Person, null, Modifier.size(22.dp),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                     Spacer(Modifier.width(12.dp))
@@ -343,7 +346,7 @@ fun SettingsScreen(vm: GameViewModel) {
                     Box {
                         OutlinedButton(onClick = { open = true }, contentPadding = PaddingValues(horizontal = 12.dp)) {
                             Text(state.primaryPlayer ?: S.noneLabel, maxLines = 1)
-                            Icon(Icons.Filled.ArrowDropDown, null, Modifier.size(18.dp))
+                            Icon(AppIcons.DropDown, null, Modifier.size(18.dp))
                         }
                         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                             DropdownMenuItem(text = { Text(S.noneLabel) },
@@ -367,10 +370,10 @@ fun SettingsScreen(vm: GameViewModel) {
                         Text(if (c == 0) S.trashEmpty else S.items(c))
                     },
                     leadingContent = { CircleIcon(MaterialTheme.colorScheme.errorContainer) {
-                        Icon(Icons.Outlined.Delete, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onErrorContainer) } },
+                        Icon(AppIcons.Delete, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onErrorContainer) } },
                     trailingContent = {
                         if (state.trash.isNotEmpty()) Badge(containerColor = MaterialTheme.colorScheme.error) { Text("${state.trash.size}") }
-                        else Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        else Icon(AppIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent))
             }
@@ -380,7 +383,7 @@ fun SettingsScreen(vm: GameViewModel) {
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircleIcon(MaterialTheme.colorScheme.secondaryContainer) {
-                            Icon(Icons.Outlined.Save, null, Modifier.size(22.dp),
+                            Icon(AppIcons.Save, null, Modifier.size(22.dp),
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer)
                         }
                         Spacer(Modifier.width(12.dp))
@@ -399,7 +402,7 @@ fun SettingsScreen(vm: GameViewModel) {
                             },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Outlined.IosShare, null, Modifier.size(18.dp))
+                            Icon(AppIcons.Export, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(S.exportData)
                         }
@@ -407,7 +410,7 @@ fun SettingsScreen(vm: GameViewModel) {
                             onClick = { showImportConfirm = true },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Outlined.SaveAlt, null, Modifier.size(18.dp))
+                            Icon(AppIcons.Import, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(S.importData)
                         }
@@ -435,7 +438,7 @@ fun SettingsScreen(vm: GameViewModel) {
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(Icons.Outlined.Share, null, Modifier.size(18.dp))
+                        Icon(AppIcons.Share, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(S.shareData)
                     }
@@ -453,7 +456,7 @@ fun SettingsScreen(vm: GameViewModel) {
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircleIcon(MaterialTheme.colorScheme.secondaryContainer) {
-                            Icon(Icons.Outlined.Sync, null, Modifier.size(22.dp),
+                            Icon(AppIcons.Sync, null, Modifier.size(22.dp),
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer)
                         }
                         Spacer(Modifier.width(12.dp))
@@ -487,7 +490,7 @@ fun SettingsScreen(vm: GameViewModel) {
                                 },
                                 enabled = !state.syncing, modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Outlined.Sync, null, Modifier.size(18.dp))
+                                Icon(AppIcons.Sync, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp)); Text(S.syncNowAction)
                             }
                             OutlinedButton(
@@ -499,12 +502,12 @@ fun SettingsScreen(vm: GameViewModel) {
                                 },
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Outlined.ContentCopy, null, Modifier.size(18.dp))
+                                Icon(AppIcons.Copy, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp)); Text(S.syncCopyCode)
                             }
                         }
                         TextButton(onClick = { vm.disconnectSync() }, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Outlined.LinkOff, null, Modifier.size(18.dp))
+                            Icon(AppIcons.Unlink, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp)); Text(S.syncDisconnect)
                         }
                     } else {
@@ -526,7 +529,7 @@ fun SettingsScreen(vm: GameViewModel) {
                             },
                             enabled = codeInput.isNotBlank(), modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Outlined.Link, null, Modifier.size(18.dp))
+                            Icon(AppIcons.Link, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp)); Text(S.syncConnect)
                         }
                         TextButton(onClick = { showManual = !showManual }, modifier = Modifier.fillMaxWidth()) {

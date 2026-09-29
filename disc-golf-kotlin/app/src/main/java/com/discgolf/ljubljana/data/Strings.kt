@@ -534,6 +534,17 @@ object S {
     val back get() = tr("Back", "Nazaj")
     val add get() = tr("Add", "Dodaj")
 
+    // ── Icon-only controls (TalkBack labels) ─────────────────────────────
+    val edit get() = tr("Edit", "Uredi")
+    val remove get() = tr("Remove", "Odstrani")
+    val oneLess get() = tr("One less", "Eno manj")
+    val oneMore get() = tr("One more", "Eno več")
+    val locked get() = tr("Locked", "Zaklenjeno")
+    val winner get() = tr("Winner", "Zmagovalec")
+    val attackHole get() = tr("Go for birdie", "Pojdi na birdie")
+    val correct get() = tr("Correct", "Pravilno")
+    val wrong get() = tr("Wrong", "Napačno")
+
     // ── Counts ───────────────────────────────────────────────────────────
     // A number is never glued to one fixed word: English has 1 / many, Slovene has four forms
     // (1 krog, 2 kroga, 3 krogi, 5 krogov). The bare nouns above (courses, players, holes...)
