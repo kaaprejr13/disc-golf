@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -111,12 +108,12 @@ fun CourseStatsScreen(vm: GameViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(AppIcons.Back, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
 
         if (stats.playerRounds == 0) {
             Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Outlined.QueryStats, null, Modifier.size(56.dp),
+                Icon(AppIcons.Insights, null, Modifier.size(56.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                 Spacer(Modifier.height(12.dp))
                 Text(S.noStatsYet, style = MaterialTheme.typography.bodyMedium,

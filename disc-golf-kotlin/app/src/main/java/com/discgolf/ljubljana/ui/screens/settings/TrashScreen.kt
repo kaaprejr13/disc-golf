@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -112,7 +109,7 @@ fun TrashScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.trash) },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(AppIcons.Back, S.back) } },
             actions = {
                 if (sortedTrash.isNotEmpty()) {
                     TextButton(onClick = { confirmEmpty = true },
@@ -125,7 +122,7 @@ fun TrashScreen(vm: GameViewModel) {
         if (sortedTrash.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Outlined.DeleteSweep, null, Modifier.size(64.dp),
+                Icon(AppIcons.EmptyTrash, null, Modifier.size(64.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f))
                 Spacer(Modifier.height(12.dp))
                 Text(S.trashIsEmpty, style = MaterialTheme.typography.titleMedium,
@@ -146,7 +143,7 @@ fun TrashScreen(vm: GameViewModel) {
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(onClick = { confirmEmpty = true }, modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                        Icon(Icons.Outlined.DeleteForever, null, Modifier.size(18.dp))
+                        Icon(AppIcons.DeleteForever, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp)); Text(S.permanentlyDeleteAll)
                     }
                 }
@@ -158,10 +155,10 @@ fun TrashScreen(vm: GameViewModel) {
 @Composable
 fun TrashItemCard(item: TrashedItem, vm: GameViewModel) {
     val typeIcon = when (item.type) {
-        "player" -> Icons.Outlined.Person
-        "game" -> Icons.Outlined.SportsGolf
-        "course" -> Icons.Outlined.Map
-        else -> Icons.Outlined.Delete
+        "player" -> AppIcons.Person
+        "game" -> AppIcons.Round
+        "course" -> AppIcons.Course
+        else -> AppIcons.Delete
     }
     val typeColor = when (item.type) {
         "player" -> MaterialTheme.colorScheme.tertiaryContainer
@@ -219,12 +216,12 @@ fun TrashItemCard(item: TrashedItem, vm: GameViewModel) {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = { vm.restoreFromTrash(item.id) }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Outlined.RestoreFromTrash, null, Modifier.size(18.dp))
+                    Icon(AppIcons.Restore, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp)); Text(S.restore)
                 }
                 TextButton(onClick = { confirmDelete = true }, modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                    Icon(Icons.Outlined.DeleteForever, null, Modifier.size(18.dp))
+                    Icon(AppIcons.DeleteForever, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp)); Text(S.delete)
                 }
             }

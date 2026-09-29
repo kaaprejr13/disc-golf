@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -191,7 +188,7 @@ fun LeaderboardScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text(S.leaderboard) },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(AppIcons.Back, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.padding(horizontal = 16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -208,7 +205,7 @@ fun LeaderboardScreen(vm: GameViewModel) {
             if (state.gameHistory.any { it.challengerMode == null && it.halfRound == null }) {
                 Spacer(Modifier.height(8.dp))
                 FilledTonalButton(onClick = { vm.openWrapped() }, Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                    Icon(AppIcons.Sparkle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                     Text("✨ ${S.seasonRecap}")
                 }
             }
@@ -216,7 +213,7 @@ fun LeaderboardScreen(vm: GameViewModel) {
         }
         if (sorted.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Outlined.EmojiEvents, null, Modifier.size(56.dp),
+                Icon(AppIcons.Trophy, null, Modifier.size(56.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                 Spacer(Modifier.height(12.dp))
                 Text(S.noStatsYet, style = MaterialTheme.typography.bodyMedium,

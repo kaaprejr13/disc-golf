@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -130,12 +127,12 @@ fun PlayerDetailScreen(vm: GameViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(Icons.Filled.ArrowBack, S.back) } },
+            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(AppIcons.Back, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
 
         if (detail.rounds.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Outlined.QueryStats, null, Modifier.size(56.dp),
+                Icon(AppIcons.Insights, null, Modifier.size(56.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                 Spacer(Modifier.height(12.dp))
                 Text(S.noStatsYet, style = MaterialTheme.typography.bodyMedium,
@@ -224,7 +221,7 @@ fun PlayerDetailScreen(vm: GameViewModel) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(S.scoreBreakdown, style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            Icon(Icons.Filled.SwipeLeft, null, Modifier.size(16.dp),
+                            Icon(AppIcons.Swipe, null, Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                             Spacer(Modifier.width(4.dp))
                             Text(S.swipeHint, style = MaterialTheme.typography.labelSmall,
@@ -329,7 +326,7 @@ fun PlayerDetailScreen(vm: GameViewModel) {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { shareBitmap(context, pictureToBitmap(seasonPic), S.importFailed) },
                 modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Icon(Icons.Outlined.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.shareSeasonCard)
+                Icon(AppIcons.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.shareSeasonCard)
             }
             Spacer(Modifier.height(16.dp))
         }

@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -124,7 +121,7 @@ fun HomeScreen(vm: GameViewModel) {
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { vm.resumeGame() }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                            Icon(AppIcons.Play, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                             Text(S.resumeAction)
                         }
                         TextButton(onClick = { vm.discardResumable() }) { Text(S.discardAction) }
@@ -152,22 +149,22 @@ fun HomeScreen(vm: GameViewModel) {
         onThisDay?.let { g -> OnThisDayCard(g) { vm.selectGame(g) } }
 
         Button(onClick = { vm.navigateTo(Screen.SELECT_COURSE) }, Modifier.fillMaxWidth().height(56.dp)) {
-            Icon(Icons.Filled.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+            Icon(AppIcons.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
             Text(S.newGame, style = MaterialTheme.typography.labelLarge)
         }
         FilledTonalButton(onClick = { vm.navigateTo(Screen.HISTORY) }, Modifier.fillMaxWidth().height(56.dp)) {
-            Icon(Icons.Outlined.BarChart, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+            Icon(AppIcons.Stats, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
             Text(S.gameHistory, style = MaterialTheme.typography.labelLarge)
             if (state.gameHistory.isNotEmpty()) {
                 Spacer(Modifier.width(8.dp)); Badge { Text("${state.gameHistory.size}") }
             }
         }
         FilledTonalButton(onClick = { vm.openLeaderboard() }, Modifier.fillMaxWidth().height(56.dp)) {
-            Icon(Icons.Outlined.EmojiEvents, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+            Icon(AppIcons.Trophy, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
             Text(S.leaderboard, style = MaterialTheme.typography.labelLarge)
         }
         OutlinedButton(onClick = { vm.navigateTo(Screen.SETTINGS) }, Modifier.fillMaxWidth().height(56.dp)) {
-            Icon(Icons.Outlined.Settings, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+            Icon(AppIcons.Settings, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
             Text(S.settings, style = MaterialTheme.typography.labelLarge)
         }
     }
@@ -207,7 +204,7 @@ fun HomeDashboard(vm: GameViewModel) {
                 if (d.primary == null) {
                     Spacer(Modifier.height(4.dp))
                     TextButton(onClick = { vm.navigateTo(Screen.SETTINGS) }) {
-                        Icon(Icons.Outlined.Person, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                        Icon(AppIcons.Person, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                         Text(S.dashPickPlayer)
                     }
                 } else {
@@ -298,7 +295,7 @@ fun GoalCard(vm: GameViewModel, player: String) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 Button(onClick = { editing = true }) {
-                    Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                    Icon(AppIcons.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
                     Text(S.setGoal)
                 }
             } else {
@@ -335,9 +332,9 @@ fun GoalSettingDialog(initial: Int, onConfirm: (Int) -> Unit, onDismiss: () -> U
                 Text(S.goalRoundsTarget, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    FilledIconButton(onClick = { target = (target - 1).coerceAtLeast(1) }) { Icon(Icons.Filled.Remove, null) }
+                    FilledIconButton(onClick = { target = (target - 1).coerceAtLeast(1) }) { Icon(AppIcons.Remove, null) }
                     Text("$target", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    FilledIconButton(onClick = { target += 1 }) { Icon(Icons.Filled.Add, null) }
+                    FilledIconButton(onClick = { target += 1 }) { Icon(AppIcons.Add, null) }
                 }
             }
         },
@@ -358,7 +355,7 @@ fun OnThisDayCard(game: GameRecord, onOpen: () -> Unit) {
                 Text("${game.courseName} — 🏆 ${winner?.name ?: ""}", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(Icons.Filled.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(AppIcons.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

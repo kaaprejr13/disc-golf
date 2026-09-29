@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -248,16 +245,16 @@ fun SummaryScreen(vm: GameViewModel) {
                 onClick = { shareBitmap(context, pictureToBitmap(sharePicture), S.importFailed) },
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
-                Icon(Icons.Outlined.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.shareImage)
+                Icon(AppIcons.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.shareImage)
             }
 
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = { vm.navigateTo(Screen.HISTORY) }, modifier = Modifier.weight(1f).height(56.dp)) {
-                    Icon(Icons.Outlined.BarChart, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.history)
+                    Icon(AppIcons.Stats, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.history)
                 }
                 Button(onClick = { vm.newGame() }, modifier = Modifier.weight(1f).height(56.dp)) {
-                    Icon(Icons.Filled.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.newGame)
+                    Icon(AppIcons.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(S.newGame)
                 }
             }
         }

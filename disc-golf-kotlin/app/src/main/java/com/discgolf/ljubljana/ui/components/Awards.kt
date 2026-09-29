@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -107,7 +104,7 @@ fun AchievementRow(ea: EarnedAchievement) {
                 .background(tc.copy(alpha = if (unlocked) 0.22f else 0.10f)),
                 contentAlignment = Alignment.Center) {
                 if (unlocked) Text(ea.def.emoji, fontSize = 22.sp)
-                else Icon(Icons.Outlined.Lock, null, Modifier.size(18.dp),
+                else Icon(AppIcons.Lock, null, Modifier.size(18.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }
             Spacer(Modifier.width(12.dp))

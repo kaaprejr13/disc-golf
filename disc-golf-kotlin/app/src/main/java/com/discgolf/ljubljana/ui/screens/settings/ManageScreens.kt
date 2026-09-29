@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -101,7 +98,7 @@ fun ManageCoursesScreen(vm: GameViewModel) {
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.coursesTitle) },
             navigationIcon = { IconButton(onClick = { vm.back() }) {
-                Icon(Icons.Filled.ArrowBack, S.back) } },
+                Icon(AppIcons.Back, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 80.dp)) {
@@ -117,9 +114,9 @@ fun ManageCoursesScreen(vm: GameViewModel) {
                         trailingContent = {
                             if (course.id != "ljubljana-default") {
                                 IconButton(onClick = { vm.deleteCourse(course.id) }, modifier = Modifier.size(32.dp)) {
-                                    Icon(Icons.Outlined.Delete, S.delete, Modifier.size(18.dp),
+                                    Icon(AppIcons.Delete, S.delete, Modifier.size(18.dp),
                                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)) }
-                            } else Icon(Icons.Filled.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else Icon(AppIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                 }
@@ -127,7 +124,7 @@ fun ManageCoursesScreen(vm: GameViewModel) {
             item {
                 Spacer(Modifier.height(4.dp))
                 Button(onClick = { vm.startNewCourse() }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                    Icon(Icons.Filled.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+                    Icon(AppIcons.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
                     Text(S.createNewCourse) }
             }
         }
@@ -144,7 +141,7 @@ fun EditCourseScreen(vm: GameViewModel) {
         TopAppBar(
             title = { Text(if (course.name.isBlank()) S.newCourse else course.name) },
             navigationIcon = { IconButton(onClick = { vm.back() }) {
-                Icon(Icons.Filled.ArrowBack, S.back) } },
+                Icon(AppIcons.Back, S.back) } },
             actions = { TextButton(onClick = { vm.saveCourse() }, enabled = course.name.isNotBlank()) {
                 Text(S.save, fontWeight = FontWeight.Bold) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
@@ -167,13 +164,13 @@ fun EditCourseScreen(vm: GameViewModel) {
                         FilledIconButton(onClick = { vm.updateEditingHoleCount(course.totalHoles - 1) },
                             modifier = Modifier.size(40.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                        ) { Icon(Icons.Filled.Remove, null) }
+                        ) { Icon(AppIcons.Remove, null) }
                         Text("${course.totalHoles}", Modifier.width(44.dp), textAlign = TextAlign.Center,
                             fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         FilledIconButton(onClick = { vm.updateEditingHoleCount(course.totalHoles + 1) },
                             modifier = Modifier.size(40.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                        ) { Icon(Icons.Filled.Add, null) }
+                        ) { Icon(AppIcons.Add, null) }
                     }
                 }
             }
@@ -258,7 +255,7 @@ fun EditCourseScreen(vm: GameViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = { vm.saveCourse() }, modifier = Modifier.fillMaxWidth().height(56.dp),
                     enabled = course.name.isNotBlank()) {
-                    Icon(Icons.Filled.Check, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+                    Icon(AppIcons.Check, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
                     Text(S.saveCourse)
                 }
             }
@@ -279,7 +276,7 @@ fun ManagePlayersScreen(vm: GameViewModel) {
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.playersTitle) },
             navigationIcon = { IconButton(onClick = { vm.back() }) {
-                Icon(Icons.Filled.ArrowBack, S.back) } },
+                Icon(AppIcons.Back, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -290,14 +287,14 @@ fun ManagePlayersScreen(vm: GameViewModel) {
                     keyboardActions = KeyboardActions(onDone = { vm.addSavedPlayer(nameInput); nameInput = ""; focusManager.clearFocus() }))
                 FloatingActionButton(onClick = { vm.addSavedPlayer(nameInput); nameInput = "" },
                     containerColor = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp)) {
-                    Icon(Icons.Filled.Add, S.add)
+                    Icon(AppIcons.Add, S.add)
                 }
             }
             Spacer(Modifier.height(16.dp))
             if (state.savedPlayers.isEmpty()) {
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(32.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Outlined.PersonAdd, null, Modifier.size(48.dp),
+                        Icon(AppIcons.PersonAdd, null, Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                         Spacer(Modifier.height(8.dp))
                         Text(S.noPlayersYet, style = MaterialTheme.typography.bodyMedium,
@@ -324,8 +321,8 @@ fun ManagePlayersScreen(vm: GameViewModel) {
                                             vm.renameSavedPlayer(player, editText); editingPlayer = null; focusManager.clearFocus()
                                         }))
                                     IconButton(onClick = { vm.renameSavedPlayer(player, editText); editingPlayer = null }) {
-                                        Icon(Icons.Filled.Check, S.save, tint = MaterialTheme.colorScheme.primary) }
-                                    IconButton(onClick = { editingPlayer = null }) { Icon(Icons.Filled.Close, null) }
+                                        Icon(AppIcons.Check, S.save, tint = MaterialTheme.colorScheme.primary) }
+                                    IconButton(onClick = { editingPlayer = null }) { Icon(AppIcons.Close, null) }
                                 }
                             } else {
                                 ListItem(
@@ -343,9 +340,9 @@ fun ManagePlayersScreen(vm: GameViewModel) {
                                     trailingContent = {
                                         Row {
                                             IconButton(onClick = { editingPlayer = player; editText = player }, modifier = Modifier.size(32.dp)) {
-                                                Icon(Icons.Outlined.Edit, null, Modifier.size(18.dp)) }
+                                                Icon(AppIcons.Edit, null, Modifier.size(18.dp)) }
                                             IconButton(onClick = { vm.removeSavedPlayer(player) }, modifier = Modifier.size(32.dp)) {
-                                                Icon(Icons.Outlined.Delete, S.delete, Modifier.size(18.dp),
+                                                Icon(AppIcons.Delete, S.delete, Modifier.size(18.dp),
                                                     tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)) }
                                         }
                                     },

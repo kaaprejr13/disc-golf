@@ -34,9 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -112,7 +109,7 @@ fun LiveStandingsCard(vm: GameViewModel) {
                 val leader = ranks[0]; val lr = vm.totalScore(leader) - parSoFar
                 Text("🥇 $leader ", style = MaterialTheme.typography.bodySmall)
                 Text(formatRelPar(lr), style = MaterialTheme.typography.bodySmall, color = relParColor(lr), fontWeight = FontWeight.Bold)
-                Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, Modifier.size(20.dp))
+                Icon(if (expanded) AppIcons.ExpandLess else AppIcons.ExpandMore, null, Modifier.size(20.dp))
             }
             if (expanded) {
                 Spacer(Modifier.height(4.dp))
@@ -179,15 +176,15 @@ fun PlayScreen(vm: GameViewModel) {
                 IconButton(onClick = {
                     if (state.currentHole > 1) confirmBack = true
                     else vm.back()
-                }) { Icon(Icons.Filled.ArrowBack, S.back) }
+                }) { Icon(AppIcons.Back, S.back) }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 SuggestionChip(onClick = {}, label = { Text("${S.par} ${hole.par}") },
-                    icon = { Icon(Icons.Outlined.Flag, null, Modifier.size(18.dp)) })
+                    icon = { Icon(AppIcons.Par, null, Modifier.size(18.dp)) })
                 SuggestionChip(onClick = {}, label = { Text("${hole.distance}m") },
-                    icon = { Icon(Icons.Outlined.Straighten, null, Modifier.size(18.dp)) })
+                    icon = { Icon(AppIcons.Distance, null, Modifier.size(18.dp)) })
                 SuggestionChip(onClick = {}, label = { Text(difficultyStars(hole.difficulty), fontSize = 11.sp) })
             }
             Spacer(Modifier.height(12.dp))
@@ -259,7 +256,7 @@ fun PlayScreen(vm: GameViewModel) {
                         FilledIconButton(onClick = { vm.updateHoleScore(player, -1) },
                             modifier = Modifier.size(40.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                            Icon(Icons.Filled.Remove, null, Modifier.size(20.dp))
+                            Icon(AppIcons.Remove, null, Modifier.size(20.dp))
                         }
                         Column(Modifier.width(52.dp).clip(RoundedCornerShape(8.dp)).clickable { pickerPlayer = player },
                             horizontalAlignment = Alignment.CenterHorizontally) {
@@ -285,7 +282,7 @@ fun PlayScreen(vm: GameViewModel) {
                         FilledIconButton(onClick = { vm.updateHoleScore(player, 1) },
                             modifier = Modifier.size(40.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                            Icon(Icons.Filled.Add, null, Modifier.size(20.dp))
+                            Icon(AppIcons.Add, null, Modifier.size(20.dp))
                         }
                     }
                 }
@@ -296,7 +293,7 @@ fun PlayScreen(vm: GameViewModel) {
             Text(if (state.currentHole >= ph.size) S.finishRound else S.nextHole,
                 style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.width(4.dp))
-            Icon(if (state.currentHole >= ph.size) Icons.Filled.EmojiEvents else Icons.Filled.ArrowForward,
+            Icon(if (state.currentHole >= ph.size) AppIcons.Trophy else AppIcons.Forward,
                 null, Modifier.size(18.dp))
         }
     }
