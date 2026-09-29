@@ -81,6 +81,23 @@ class ScoreComponentsTest {
         assertEquals("DGR 1.15, Exceptional", ScoreStrings.ratingDescription(1.149f))
     }
 
+    /**
+     * Every rating the app can show: the band comes from exactly the number on screen, including
+     * half-way values such as 0.945 (a float, just under 0.945), which read "0.94" and must not
+     * be coloured as 0.95. Found on a device with Bert's real season average.
+     */
+    @Test fun bandAndTextAgreeForEveryShownRating() {
+        var i = 0
+        while (i <= 20_000) {
+            val r = 0.5f + i * 0.00005f
+            val text = ScoreStrings.ratingText(r)
+            assertEquals("rating $r reads $text", RatingBand.of(text.toFloat()), RatingBand.of(r))
+            i++
+        }
+        assertEquals("0.94", ScoreStrings.ratingText(0.945f))
+        assertEquals(RatingBand.BELOW, RatingBand.of(0.945f))
+    }
+
     @Test fun bandFillMatchesTheRatingColour() {
         var r = 0.5f
         while (r <= 1.5f) {

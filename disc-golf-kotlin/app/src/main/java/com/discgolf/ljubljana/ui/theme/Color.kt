@@ -5,6 +5,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import java.util.Locale
 
 // The hybrid palette (signed off on the Claude Design canvas, Gate A):
 //  - Daylight field card (light): warm off-white ground, white tiles, fairway green, one
@@ -167,10 +168,13 @@ internal val SunScheme: ColorScheme = darkColorScheme(
 )
 
 /**
- * A DGR rating as it is shown: rounded to the two decimals on screen. Bands are picked from this
- * value, so the colour and band name always agree with the number next to them.
+ * A DGR rating as it is shown: rounded to the two decimals on screen, by the very formatting
+ * Fmt.dgr uses (float arithmetic would round a 0.945 up to 0.95 while the text reads "0.94").
+ * Bands are picked from this value, so the colour and band name always agree with the number
+ * next to them.
  */
-fun shownDgr(rating: Float): Float = if (rating.isNaN()) rating else Math.round(rating * 100f) / 100f
+fun shownDgr(rating: Float): Float =
+    if (rating.isNaN()) rating else String.format(Locale.ROOT, "%.2f", rating).toFloat()
 
 /**
  * Score colours relative to par, per scheme. Each also has a SHAPE in golf notation (see
