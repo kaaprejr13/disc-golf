@@ -668,6 +668,99 @@ object S {
     val teeOff get() = tr("Tee off", "Začni")
     fun predictionsDone(done: Int, total: Int) = tr("$done of $total picked", "Napovedi: $done od $total")
 
+    // ── Home ─────────────────────────────────────────────────────────────
+    fun hi(name: String) = tr("Hi $name", "Živjo, $name")
+    val welcomeCrew get() = tr("Welcome to the crew", "Dobrodošel v ekipi")
+    val hello get() = tr("Hello", "Živjo")
+    val startRound get() = tr("Start round", "Začni krog")
+    fun resumeHole(hole: Int, total: Int) = tr("Hole $hole of $total · resume", "Luknja $hole od $total · nadaljuj")
+    val seasonAvg get() = tr("season avg", "povprečje sezone")
+    fun formLine(delta: String) = tr("$delta form", "$delta forma")
+    fun lastRounds(n: Int) = tr("Last $n rounds", "Zadnjih $n krogov")
+    val winStreakLabel get() = tr("Win streak", "Zmage zapored")
+    fun winsInRow(n: Int) = tr(if (n == 1) "win in a row" else "wins in a row", "zapored")
+    fun versus(name: String) = tr("vs $name", "proti $name")
+    val beltHolder get() = tr("Belt holder", "Nosilec pasu")
+    fun beltWith(name: String) = tr("Belt: $name", "Pas: $name")
+    val courseRecordLabel get() = tr("Course record", "Rekord igrišča")
+    val beersOwedLabel get() = tr("Beers owed", "Dolžna piva")
+    fun owesYou(name: String) = tr("$name owes you", "$name ti dolguje")
+    fun youOwe(name: String) = tr("You owe $name", "Dolguješ: $name")
+    val allSquare get() = tr("All square", "Poravnano")
+    fun roundsOfGoal(current: Int, target: Int) = tr("$current of $target rounds", "$current od $target krogov")
+    fun monthChallenge(month: String) = tr("$month challenge", "Izziv meseca: $month")
+    fun groupHasRounds(n: Int) = tr(
+        "Your group has ${rounds(n)} already. Tell us which player you are to see your form, streaks and rivals.",
+        "Tvoja skupina ima že ${rounds(n)}. Povej, kateri igralec si, in videl boš svojo formo, nize in tekmece."
+    )
+    val whichIsYou get() = tr("Which one is you?", "Kdo od teh si ti?")
+    val thisIsMe get() = tr("This is me…", "To sem jaz …")
+    val orStartRound get() = tr("Or start a round", "Ali začni krog")
+    val noRounds get() = tr("No rounds yet", "Še ni krogov")
+    val noRoundsYet get() = tr("No rounds yet on this phone — finish one and it appears here.", "Na tem telefonu še ni krogov — zaključi enega in pojavil se bo tukaj.")
+    val more get() = tr("more", "več")
+    val openProfile get() = tr("Open profile", "Odpri profil")
+
+    // First run
+    fun stepOf(step: Int, total: Int) = tr("$step of $total", "$step od $total")
+    val whoAreYou get() = tr("Who are you?", "Kdo si?")
+    val whoAreYouBody get() = tr("Pick yourself so Home can show your form, streaks and rivals.", "Izberi sebe, da ti začetni zaslon pokaže formo, nize in tekmece.")
+    val imNew get() = tr("I'm new — add me", "Nov sem — dodaj me")
+    val yourCrew get() = tr("Your crew", "Tvoja ekipa")
+    val yourCrewBody get() = tr("Who do you usually play with? You can change this any time.", "S kom običajno igraš? To lahko kadar koli spremeniš.")
+    val inYourCrew get() = tr("In your crew", "V tvoji ekipi")
+    val namesSync get() = tr("Names sync to your group's phones.", "Imena se sinhronizirajo na telefone skupine.")
+    val skip get() = tr("Skip", "Preskoči")
+    val joinGroup get() = tr("Join your group", "Pridruži se skupini")
+    val joinGroupBody get() = tr(
+        "Paste the group code a friend shared to sync rounds, players and courses across phones. Needs Tailscale on.",
+        "Prilepi kodo skupine, ki ti jo je poslal prijatelj, da se krogi, igralci in igrišča sinhronizirajo med telefoni. Potreben je vklopljen Tailscale."
+    )
+    val groupCodeLabel get() = tr("Group code", "Koda skupine")
+    val paste get() = tr("Paste", "Prilepi")
+    val offlineLater get() = tr("Rounds you finish offline sync later.", "Krogi brez povezave se sinhronizirajo kasneje.")
+    val connectFinish get() = tr("Connect and finish", "Poveži in končaj")
+    val playSolo get() = tr("Not now — play solo", "Ne zdaj — igraj sam")
+    val codeNotRecognised get() = tr("That code doesn't look right — check it and paste again.", "Koda ni videti prava — preveri jo in prilepi znova.")
+
+    // ── Match report ─────────────────────────────────────────────────────
+    val matchReport get() = tr("Match report", "Poročilo tekme")
+    fun winsBy(name: String, strokes: Int) = tr(
+        "$name wins by $strokes",
+        "$name zmaga za ${S.plural(strokes, "", "", "met", "meta", "mete", "metov").let { "$strokes $it" }}"
+    )
+    fun sharedWin(names: String) = tr("$names share the win", "Zmago si delijo: $names")
+    fun soloRound(name: String) = tr("$name's round", "Krog: $name")
+    fun reportSub(players: Int, par: Int, dgr: String) = "${playersCount(players)} · par $par · DGR $dgr"
+    val inARow get() = tr("in a row", "zapored")
+    val youChip get() = tr("You", "Ti")
+    val pbChip get() = tr("PB", "OR")
+    val finalHeader get() = tr("FINAL", "KONČNO")
+    val whatChanged get() = tr("What changed", "Kaj se je spremenilo")
+    fun updates(n: Int) = plural(n, "update", "updates", "sprememba", "spremembi", "spremembe", "sprememb").let { "$n $it" }
+    val awardsTitle get() = tr("Awards", "Nagrade")
+    fun awardsOf(name: String, n: Int) = "$name · " + plural(n, "award", "awards", "nagrada", "nagradi", "nagrade", "nagrad").let { "$n $it" }
+    val withHandicaps get() = tr("With handicaps", "S hendikepi")
+    fun winsNet(name: String) = tr("$name wins net", "$name zmaga neto")
+    fun netCalc(gross: Int, hcp: Int, net: Int) = tr("$gross gross − $hcp hcp = $net", "$gross bruto − $hcp hcp = $net")
+    val calledBeforeTeeOff get() = tr("Called before tee-off", "Napovedano pred začetkom")
+    fun hitsOf(hits: Int, calls: Int) = tr("$hits of $calls", "$hits od $calls")
+    val toWin get() = tr("To win", "Zmaga")
+    val lastPlace get() = tr("Last place", "Zadnji")
+    val hit get() = tr("Hit", "Zadetek")
+    val miss get() = tr("Miss", "Zgrešeno")
+    fun actualPodium(winner: String, last: String) = tr("$winner won. $last took last.", "Zmagal je $winner. Zadnji je bil $last.")
+    val crewMvp get() = tr("Crew MVP vote", "Glasovanje za MVP")
+    val youVoted get() = tr("You voted", "Glasoval si")
+    val tapToVoteMvp get() = tr("Tap who carried the round", "Tapni, kdo je nosil krog")
+    fun votesIn(n: Int, players: Int) = tr(
+        "$n of $players votes in · tap another name to change yours.",
+        "Glasov: $n od $players · tapni drugo ime, da ga spremeniš."
+    )
+    val shareCard get() = tr("Share card", "Deli kartico")
+    val notCountedRound get() = tr("This round doesn't count toward stats.", "Ta krog se ne šteje v statistiko.")
+    val newBadges get() = tr("New badges", "Nove značke")
+
     // A new round while one is unfinished
     val unfinishedTitle get() = tr("Unfinished round", "Nedokončan krog")
     fun unfinishedBody(course: String, hole: Int, total: Int) = tr(

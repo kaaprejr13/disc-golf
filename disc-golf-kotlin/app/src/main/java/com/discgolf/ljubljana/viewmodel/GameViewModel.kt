@@ -8,6 +8,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.discgolf.ljubljana.data.*
 import com.discgolf.ljubljana.data.stats.AcePot
+import com.discgolf.ljubljana.data.stats.FeedItem
+import com.discgolf.ljubljana.data.stats.MonthlyChallenge
+import com.discgolf.ljubljana.data.stats.isSeeded
+import com.discgolf.ljubljana.data.stats.markSeen
+import com.discgolf.ljubljana.data.stats.monthlyChallenge
+import com.discgolf.ljubljana.data.stats.sinceLastSeen
+import com.discgolf.ljubljana.data.stats.unseenCount
 import com.discgolf.ljubljana.data.stats.FunText
 import com.discgolf.ljubljana.data.stats.Moment
 import com.discgolf.ljubljana.data.stats.StatsEngine
@@ -82,7 +89,9 @@ data class GameState(
     // Group sync
     val syncConfigured: Boolean = false,
     val syncing: Boolean = false,
-    val lastSyncedAt: Long = 0L
+    val lastSyncedAt: Long = 0L,
+    val onboarded: Boolean = true,           // false until the first-run flow is done (this phone)
+    val seenKeys: Set<String> = emptySet(),  // rounds the Home feed has already shown (this phone)
 ) {
     /** The screen on show: the top of the selected tab's stack. */
     val screen: Screen get() = nav.screen
@@ -126,7 +135,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             resumable = repo.loadActiveGame(),
             syncConfigured = repo.isSyncConfigured(),
             lastSyncedAt = repo.loadLastSyncedAt(),
-            dataProblem = repo.hasLoadErrors()
+            dataProblem = repo.hasLoadErrors(),
+            // A phone that already has its player picked skips the first run.
+            onboarded = repo.loadOnboarded() || repo.loadPrimaryPlayer() != null,
+        )
+        // The feed announces rounds from other phones; everything already here is old news.
+        val seen = repo.loadSeenKeys()
+        _state.value = _state.value.copy(
+            seenKeys = if (isSeeded(seen)) seen else markSeen(seen, _state.value.gameHistory).also { repo.saveSeenKeys(it) }
         )
         // Splash and window colours follow the saved theme. Re-applied on every start: after an
         // update, or a reinstall restored from Android backup, the preference exists but the
@@ -262,6 +278,39 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun setPrimaryPlayer(name: String?) {
         repo.savePrimaryPlayer(name)
         _state.value = _state.value.copy(primaryPlayer = name)
+    }
+
+    // ── Home ────────────────────────────────────────────────────────────────
+
+    /** Rounds from other phones since Home last showed them, newest first. */
+    fun homeFeed(): List<FeedItem> {
+        val s = _state.value
+        return sinceLastSeen(s.gameHistory, s.courses, s.savedPlayers, s.seenKeys, repo.deviceId(), System.currentTimeMillis())
+    }
+
+    fun unseenRounds(): Int = _state.value.let { unseenCount(it.gameHistory, it.seenKeys, repo.deviceId()) }
+
+    /** Home was looked at: its feed items are no longer news. */
+    fun markFeedSeen() {
+        val s = _state.value
+        val next = markSeen(s.seenKeys, s.gameHistory)
+        if (next == s.seenKeys) return
+        repo.saveSeenKeys(next)
+        _state.value = s.copy(seenKeys = next)
+    }
+
+    /** This month's group challenge. */
+    fun currentChallenge(): MonthlyChallenge {
+        val s = _state.value
+        val now = System.currentTimeMillis()
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = now }
+        return monthlyChallenge(s.gameHistory, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1, now, s.courses)
+    }
+
+    /** The first run is done (or skipped): Home from now on. */
+    fun finishOnboarding() {
+        repo.saveOnboarded()
+        _state.value = _state.value.copy(onboarded = true)
     }
 
     // ── Season goals ────────────────────────────────────────────────────────
@@ -515,8 +564,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val s = _state.value
         val r = lastRematch(s.gameHistory, s.savedPlayers) ?: return
         val course = s.courses.find { it.id == r.courseId } ?: s.activeCourse ?: return
+        // From the match report too: Play starts over, so back from the tee order is the setup.
         _state.value = s.copy(
             activeCourse = course, players = r.players, setupFormat = RoundFormat.FULL, challengerMode = null,
+            nav = s.nav.resetTab(Tab.PLAY),
         ).replanned()
         randomizeOrder()
     }
@@ -1002,6 +1053,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.goTo(Screen.LEADERBOARD)
     }
 
+    /** A head-to-head from outside a profile (Home's rival tile). */
+    fun openRival(me: String, opponent: String) {
+        _state.value = _state.value.copy(selectedPlayer = me, h2hOpponent = opponent).goTo(Screen.HEAD_TO_HEAD)
+    }
+
     fun openH2H(opponent: String) {
         _state.value = _state.value.copy(h2hOpponent = opponent).goTo(Screen.HEAD_TO_HEAD)
     }
@@ -1048,6 +1104,41 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun getMvpTally(): List<MvpCount> = stats().getMvpTally()
 
     /** Cast one MVP vote on a saved round and re-persist history. */
+    /** This phone's MVP vote for [gameId], if it has voted. */
+    fun myMvpVote(gameId: Long): String? = repo.loadMyMvpVotes()[gameId]
+
+    /**
+     * One vote per phone: voting again moves this phone's vote to [votedFor] (the old one is
+     * taken back) instead of adding a second.
+     */
+    fun voteMvp(gameId: Long, votedFor: String) {
+        val mine = repo.loadMyMvpVotes()
+        val previous = mine[gameId]
+        if (previous == votedFor) return
+        val history = _state.value.gameHistory.toMutableList()
+        val gi = history.indexOfFirst { it.id == gameId }
+        if (gi < 0) return
+        val g = history[gi]
+        val social = g.social ?: GameSocialData()
+        val votes = social.mvpVotes.toMutableList().apply { if (previous != null) remove(previous) } + votedFor
+        val newGame = g.copy(social = social.copy(mvpVotes = votes))
+        history[gi] = newGame
+        repo.saveMyMvpVotes(mine + (gameId to votedFor))
+        val saved = commitHistory(history)
+        _state.value = _state.value.copy(
+            gameHistory = saved,
+            selectedGame = if (_state.value.selectedGame?.id == gameId) newGame else _state.value.selectedGame
+        )
+        autoBackup()
+        maybeSync()
+    }
+
+    /** What this round changed (belts, PBs, beers, the table…), most important first. */
+    fun consequencesOf(game: GameRecord): List<com.discgolf.ljubljana.data.stats.Consequence> {
+        val s = _state.value
+        return com.discgolf.ljubljana.data.stats.roundConsequences(s.gameHistory, s.courses, s.savedPlayers, game.id, System.currentTimeMillis()).items
+    }
+
     fun addMvpVote(gameId: Long, votedFor: String) {
         val history = _state.value.gameHistory.toMutableList()
         val gi = history.indexOfFirst { it.id == gameId }

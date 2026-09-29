@@ -94,6 +94,14 @@ fun DiscGolfApp(vm: GameViewModel = viewModel()) {
         known.addAll(liveEntries)
     }
 
+    // A phone's first launch: who are you, your crew, your group — then the app.
+    if (!state.onboarded) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            key(state.lang) { FirstRunRoute(vm) }
+        }
+        return
+    }
+
     Box(Modifier.fillMaxSize()) {
         AppShell(selected = nav.tab, showBar = state.screen.showsBottomBar, onSelectTab = vm::selectTab) {
             // Strings come from the global S, which Compose can't observe: rebuild the screen
@@ -132,10 +140,10 @@ private fun entryKey(tab: Tab, depth: Int, dest: Dest): String = "${tab.name}/$d
 
 /** Screens that scroll themselves (lists, pagers, the round); the rest get one scroll here. */
 private val SelfScrolling = setOf(
-    Screen.HISTORY, Screen.GAME_DETAIL, Screen.PLAYER_DETAIL, Screen.COURSE_STATS, Screen.LEADERBOARD,
+    Screen.HOME, Screen.HISTORY, Screen.GAME_DETAIL, Screen.PLAYER_DETAIL, Screen.COURSE_STATS, Screen.LEADERBOARD,
     Screen.HEAD_TO_HEAD, Screen.SEASON_WRAPPED, Screen.CREW,
     Screen.MANAGE_COURSES, Screen.EDIT_COURSE, Screen.MANAGE_PLAYERS, Screen.TRASH,
-    Screen.NEW_ROUND, Screen.PLAY, Screen.ORDER,
+    Screen.NEW_ROUND, Screen.PLAY, Screen.ORDER, Screen.SUMMARY,
 )
 
 @Composable
@@ -147,7 +155,7 @@ private fun ScreenContent(screen: Screen, vm: GameViewModel) {
             .padding(bottom = 16.dp)
     ) {
         when (screen) {
-            Screen.HOME -> HomeScreen(vm)
+            Screen.HOME -> HomeRoute(vm)
             Screen.SETTINGS -> SettingsScreen(vm)
             Screen.MANAGE_COURSES -> ManageCoursesScreen(vm)
             Screen.EDIT_COURSE -> EditCourseScreen(vm)
@@ -156,7 +164,7 @@ private fun ScreenContent(screen: Screen, vm: GameViewModel) {
             Screen.NEW_ROUND -> NewRoundRoute(vm)
             Screen.ORDER -> TeeOrderRoute(vm)
             Screen.PLAY -> HoleRoute(vm)
-            Screen.SUMMARY -> SummaryScreen(vm)
+            Screen.SUMMARY -> MatchReportRoute(vm)
             Screen.HISTORY -> HistoryScreen(vm)
             Screen.GAME_DETAIL -> GameDetailScreen(vm)
             Screen.PLAYER_DETAIL -> PlayerDetailScreen(vm)

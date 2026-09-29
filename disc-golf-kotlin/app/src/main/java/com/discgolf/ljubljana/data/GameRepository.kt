@@ -289,6 +289,22 @@ class GameRepository private constructor(context: Context) {
         local.edit().putLong("last_synced_version", version).putLong("last_synced_at", at).apply()
     }
 
+    // ── Home: first run and the "since you last looked" feed (this phone only) ──
+    fun loadOnboarded(): Boolean = local.getBoolean("onboarded", false)
+    fun saveOnboarded() { local.edit().putBoolean("onboarded", true).apply() }
+    fun loadSeenKeys(): Set<String> = local.getStringSet("feed_seen_keys", null).orEmpty().toSet()
+    fun saveSeenKeys(keys: Set<String>) { local.edit().putStringSet("feed_seen_keys", keys.toSet()).apply() }
+
+    /** This phone's MVP vote per round ("gameId=name"), so a vote can be changed, not stacked. */
+    fun loadMyMvpVotes(): Map<Long, String> =
+        local.getStringSet("my_mvp_votes", null).orEmpty().mapNotNull { e ->
+            val id = e.substringBefore('=').toLongOrNull() ?: return@mapNotNull null
+            id to e.substringAfter('=')
+        }.toMap()
+    fun saveMyMvpVotes(votes: Map<Long, String>) {
+        local.edit().putStringSet("my_mvp_votes", votes.entries.toList().takeLast(100).map { "${it.key}=${it.value}" }.toSet()).apply()
+    }
+
     // ── In-progress round (crash-safe resume) ────────────────────────────
     /** The persisted in-progress round, or null if none / unreadable. */
     fun loadActiveGame(): ActiveGame? {

@@ -78,6 +78,14 @@ object Fmt {
     fun shortDate(epochMillis: Long): String =
         format(if (si) "d. MMM" else "d MMM", epochMillis)
 
+    /** The day of the week, capitalised: "Saturday" / "Sobota". */
+    fun weekday(epochMillis: Long): String =
+        format("EEEE", epochMillis).replaceFirstChar { it.titlecase(if (si) SLOVENE else Locale.ENGLISH) }
+
+    /** The month's name, capitalised: "September" / "September". */
+    fun monthName(epochMillis: Long): String =
+        format("LLLL", epochMillis).replaceFirstChar { it.titlecase(if (si) SLOVENE else Locale.ENGLISH) }
+
     /**
      * The day a round was played, from its id (the creation time), so it reads in the current
      * app language. The stored [GameRecord.date] string was written in whatever locale the phone
