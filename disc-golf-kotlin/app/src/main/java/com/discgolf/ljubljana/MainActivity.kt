@@ -28,7 +28,6 @@ import com.discgolf.ljubljana.ui.LocalAtTabRoot
 import com.discgolf.ljubljana.ui.screens.crew.CrewScreen
 import com.discgolf.ljubljana.ui.screens.stats.*
 import com.discgolf.ljubljana.ui.screens.home.*
-import com.discgolf.ljubljana.ui.screens.leaderboard.*
 import com.discgolf.ljubljana.ui.screens.player.*
 import com.discgolf.ljubljana.ui.screens.round.*
 import com.discgolf.ljubljana.ui.screens.settings.*
@@ -170,7 +169,7 @@ private fun ScreenContent(screen: Screen, vm: GameViewModel) {
             Screen.PLAYER_DETAIL -> ProfileRoute(vm)
             Screen.LEADERBOARD -> StatsRoute(vm)
             Screen.HEAD_TO_HEAD -> HeadToHeadRoute(vm)
-            Screen.SEASON_WRAPPED -> SeasonWrappedScreen(vm)
+            Screen.SEASON_WRAPPED -> com.discgolf.ljubljana.ui.screens.wrapped.WrappedRoute(vm)
             Screen.CREW -> CrewScreen(vm)
         }
     }

@@ -7,13 +7,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.discgolf.ljubljana.data.ChallengerMode
+import androidx.compose.runtime.setValue
 import com.discgolf.ljubljana.data.Fmt
 import com.discgolf.ljubljana.data.GameRecord
 import com.discgolf.ljubljana.data.S
 import com.discgolf.ljubljana.data.isCounted
 import com.discgolf.ljubljana.data.stats.Consequence
 import com.discgolf.ljubljana.data.stats.text
-import com.discgolf.ljubljana.ui.components.ShareCard
 import com.discgolf.ljubljana.ui.components.ds.ScorecardRow
 import com.discgolf.ljubljana.ui.components.ds.ShareCaptureHost
 import com.discgolf.ljubljana.ui.components.ds.ShareFormat
@@ -43,6 +43,8 @@ fun MatchReportFor(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val capture = rememberShareCapture()
+    var choosing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var format by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(ShareFormat.PORTRAIT) }
     val ui = remember(game, state.lang, state.primaryPlayer, state.handicapEnabled, state.gameHistory.size) {
         buildReport(vm, game, state.primaryPlayer, state.handicapEnabled)
     }
@@ -55,7 +57,7 @@ fun MatchReportFor(
         onAction = { a ->
             when (a) {
                 ReportAction.Back -> vm.back()
-                ReportAction.Share -> scope.launch { shareBitmap(context, capture.capture(), S.importFailed) }
+                ReportAction.Share -> choosing = true
                 ReportAction.Rematch -> vm.rematch()
                 is ReportAction.OpenPlayer -> vm.selectPlayer(a.name)
                 is ReportAction.Vote -> vm.voteMvp(game.id, a.name)
@@ -64,16 +66,50 @@ fun MatchReportFor(
             }
         },
     )
-    ShareCaptureHost(capture, ShareFormat.PORTRAIT) {
-        val par = game.players.firstOrNull()?.let { it.total - it.relPar } ?: 0
-        ShareCard(
-            game.courseName,
-            Fmt.roundDate(game),
-            ChallengerMode.fromId(game.challengerMode),
-            game.players.sortedBy { it.total }.map { Triple(it.name, it.total, it.total - par) },
-            awards,
+    // Share: pick the format, then the poster is rendered at that size and handed to the share sheet.
+    if (choosing) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { androidx.compose.material3.Text(S.chooseFormat) },
+            text = {
+                androidx.compose.foundation.layout.Column {
+                    listOf(ShareFormat.SQUARE to S.postSquare, ShareFormat.PORTRAIT to S.postPortrait, ShareFormat.STORY to S.postStory).forEach { (f, label) ->
+                        com.discgolf.ljubljana.ui.components.ds.SettingsRow(
+                            icon = com.discgolf.ljubljana.ui.theme.AppIcons.Share, title = label,
+                            subtitle = "${f.widthPx} × ${f.heightPx}",
+                            onClick = {
+                                choosing = false
+                                format = f
+                                scope.launch { shareBitmap(context, capture.capture(), S.importFailed) }
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { choosing = false }) { androidx.compose.material3.Text(S.cancel) } },
         )
     }
+    val poster = remember(game, state.lang) { posterOf(game, ui, awards) }
+    ShareCaptureHost(capture, format) { com.discgolf.ljubljana.ui.screens.wrapped.RoundPoster(poster, format) }
+}
+
+private fun posterOf(game: GameRecord, ui: MatchReportUi, awards: Map<String, List<com.discgolf.ljubljana.data.MatchAwardDef>>): com.discgolf.ljubljana.ui.screens.wrapped.RoundPosterUi {
+    val ranked = game.players.sortedBy { it.total }
+    val w = ranked.first()
+    val headline = awards[w.name].orEmpty().minByOrNull { it.priority } ?: awards.values.flatten().minByOrNull { it.priority }
+    val holes = ui.holes
+    return com.discgolf.ljubljana.ui.screens.wrapped.RoundPosterUi(
+        date = Fmt.shortDate(game.id),
+        course = game.courseName,
+        winner = w.name,
+        total = w.total,
+        relPar = w.relPar,
+        margin = ranked.getOrNull(1)?.let { it.total - w.total }?.takeIf { it > 0 },
+        top = ranked.take(3).map { p -> Triple(1 + ranked.count { it.total < p.total }, p.name, p.total) },
+        award = headline?.let { it.name to it.desc },
+        winnerDiffs = if (holes.size == w.scores.size) w.scores.indices.map { w.scores[it] - holes[it].par } else emptyList(),
+    )
 }
 
 private fun buildReport(vm: GameViewModel, game: GameRecord, primary: String?, handicaps: Boolean): MatchReportUi {

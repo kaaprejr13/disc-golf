@@ -73,7 +73,6 @@ import com.discgolf.ljubljana.data.*
 import com.discgolf.ljubljana.ui.charts.*
 import com.discgolf.ljubljana.ui.components.*
 import com.discgolf.ljubljana.ui.screens.home.*
-import com.discgolf.ljubljana.ui.screens.leaderboard.*
 import com.discgolf.ljubljana.ui.screens.player.*
 import com.discgolf.ljubljana.ui.screens.round.*
 import com.discgolf.ljubljana.ui.screens.setup.*
