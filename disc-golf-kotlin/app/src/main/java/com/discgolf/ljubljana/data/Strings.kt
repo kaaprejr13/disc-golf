@@ -268,19 +268,13 @@ object S {
     val pairsHint get() = tr("Players are randomly drawn into pairs", "Igralci so naključno razvrščeni v pare")
 
     // ── Order ────────────────────────────────────────────────────────────
-    val throwOrder get() = tr("Throw Order", "Vrstni red metanja")
     val startingOrder get() = tr("Starting Order", "Začetni vrstni red")
-    fun basedOnHole(h: Int) = tr("Based on Hole $h scores", "Na podlagi rezultatov luknje $h")
     val tee get() = tr("Tee", "Tee")
-    fun standingsAfter(h: Int) = tr("Standings after Hole $h", "Razvrstitev po luknji $h")
-    fun playHole(h: Int) = tr("Play Hole $h", "Igraj luknjo $h")
     val startGame get() = tr("Start Game", "Začni igro")
 
     // ── Play ─────────────────────────────────────────────────────────────
     fun holeOf(h: Int, total: Int) = tr("Hole $h of $total", "Luknja $h od $total")
     val total get() = tr("Total", "Skupno")
-    val nextHole get() = tr("Next Hole", "Naslednja luknja")
-    val finishRound get() = tr("Finish Round", "Zaključi krog")
     val last get() = tr("Last", "Zadnja")
 
     // ── Summary ──────────────────────────────────────────────────────────
@@ -391,15 +385,7 @@ object S {
     val discardAction get() = tr("Discard", "Zavrzi")
     fun resumeAt(hole: Int, total: Int) = tr("Hole $hole of $total in progress", "Luknja $hole od $total v teku")
     val selectScore get() = tr("Select score", "Izberi rezultat")
-    val undoLastHole get() = tr("Undo last hole", "Razveljavi zadnjo luknjo")
     val standings get() = tr("Standings", "Razvrstitev")
-    val projected get() = tr("Projected", "Napoved")
-    val unusualScoreTitle get() = tr("Unusual score", "Nenavaden rezultat")
-    val unusualScoreBody get() = tr(
-        "One or more scores look unusual — an ace or a blow-up. Submit anyway?",
-        "En ali več rezultatov je nenavadnih — as ali polom. Vseeno potrdim?"
-    )
-    val submitAnyway get() = tr("Submit", "Potrdi")
     val editScores get() = tr("Edit scores", "Uredi rezultate")
     val doneEditing get() = tr("Done", "Končano")
     val tapToEdit get() = tr("Tap a score to edit it", "Pritisni rezultat za urejanje")
@@ -499,12 +485,6 @@ object S {
         "Stroboskopski način utripa po celem zaslonu. Ne vklapljaj ga v bližini ljudi, ki so občutljivi na utripajočo svetlobo (fotosenzitivna epilepsija)."
     )
     val turnOn get() = tr("Turn on", "Vklopi")
-    fun backToHoleTitle(n: Int) = tr("Back to hole $n?", "Nazaj na luknjo $n?")
-    fun backToHoleBody(prev: Int, next: Int) = tr(
-        "You'll edit hole $prev's scores again. Anything already entered for hole $next is cleared.",
-        "Rezultate luknje $prev boš lahko spet urejal. Kar je že vneseno za luknjo $next, se izbriše."
-    )
-    val goBack get() = tr("Go back", "Nazaj")
     val dataProblemTitle get() = tr("Some saved data couldn't be read", "Nekaterih shranjenih podatkov ni bilo mogoče prebrati")
     val dataProblemBody get() = tr(
         "A copy was kept safe. Group sync and automatic backups are paused so nothing gets overwritten. Send the copy to whoever set up your group, then resume.",
@@ -519,7 +499,6 @@ object S {
     val wrapMvp get() = tr("Crowd favourite", "Ljubljenec množic")
     val wrapOutro get() = tr("See you next round!", "Se vidimo naslednjič!")
     val wrapIntro get() = tr("Your Season", "Tvoja sezona")
-    val ghostRecord get() = tr("vs record pace", "proti rekordu")
     fun wrapThrows(n: Int) = tr(
         "$n ${enForm(n, "throw", "throws")} flung in total",
         "skupno $n ${slForm(n, "vržen met", "vržena meta", "vrženi meti", "vrženih metov")}"
@@ -565,6 +544,96 @@ object S {
     fun votes(n: Int) = count(n, "vote", "votes", "glas", "glasova", "glasovi", "glasov")
     fun beers(n: Int) = count(n, "beer", "beers", "pivo", "piva", "piva", "piv")
     fun playersCount(n: Int) = count(n, "player", "players", "igralec", "igralca", "igralci", "igralcev")
+
+    // ── Hole screen ──────────────────────────────────────────────────────
+    /** "Ljubljana · round": the header under which a round is played. */
+    fun roundHeader(course: String) = tr("$course · round", "$course · krog")
+    val exitRound get() = tr("Exit round", "Zapusti krog")
+    val sunMode get() = tr("Sun mode", "Sončni način")
+    fun parDistance(par: Int, meters: Int) = if (meters > 0) "Par $par · $meters m" else "Par $par"
+    /** Difficulty 1–5 in a word: Easy, Easy, Medium, Hard, Brutal. */
+    fun difficultyWord(d: Int) = when {
+        d <= 2 -> tr("Easy", "Lahka")
+        d == 3 -> tr("Medium", "Srednja")
+        d == 4 -> tr("Hard", "Težka")
+        else -> tr("Brutal", "Brutalna")
+    }
+    fun difficultySpoken(d: Int) = tr("Difficulty: ${difficultyWord(d)}, $d of 5", "Težavnost: ${difficultyWord(d).lowercase()}, $d od 5")
+    val onTheTee get() = tr("On the tee", "Na vrsti")
+    fun totalCaption(total: Int, relPar: String) = tr("Total $total · $relPar", "Skupaj $total · $relPar")
+    fun saveHoleNext(hole: Int) = tr("Save hole $hole · next", "Shrani luknjo $hole · naprej")
+    val finishRoundCta get() = tr("Finish round", "Zaključi krog")
+    fun holeSaved(hole: Int) = tr("Hole $hole saved", "Luknja $hole shranjena")
+    val undo get() = tr("Undo", "Razveljavi")
+    val jokerHole get() = tr("Joker hole — counts double", "Joker luknja — šteje dvojno")
+    val leader get() = tr("leader", "vodi")
+    /** "Hole 3 of 9" by position, for rounds that don't start on the course's hole 1. */
+    fun positionOf(position: Int, total: Int) = tr("$position of $total", "$position od $total")
+    val stateOn get() = tr("On", "Vklopljeno")
+    val stateOff get() = tr("Off", "Izklopljeno")
+    /** Asked before a blow-up score is kept, so a slip of the thumb doesn't wreck a total. */
+    fun unusualScoreTitle(score: Int) = tr("$score on one hole?", "$score na eni luknji?")
+    fun unusualScoreBody(name: String, hole: Int, par: Int) = tr(
+        "That's a lot for $name on hole $hole (par $par). Keep it?",
+        "To je veliko za $name na luknji $hole (par $par). Obdržim?"
+    )
+    val keepScore get() = tr("Keep it", "Obdrži")
+    val fixScoreAction get() = tr("Fix it", "Popravi")
+
+    // Leave the round (the exit sheet)
+    val leaveTitle get() = tr("Leave the round?", "Zapustiš krog?")
+    fun leaveBody(hole: Int, total: Int) = tr(
+        "Your progress is saved. Resume from Home any time — hole $hole of $total.",
+        "Napredek je shranjen. Nadaljuješ lahko kadar koli z začetnega zaslona — luknja $hole od $total."
+    )
+    fun holesSaved(n: Int) = tr("${holes(n)} saved", "Shranjeno: ${holes(n)}")
+    fun resumeAtHole(hole: Int) = tr("Resume at hole $hole", "Nadaljuj na luknji $hole")
+    val keepPlaying get() = tr("Keep playing", "Igraj naprej")
+    val leaveResumeLater get() = tr("Leave — resume later", "Zapusti — nadaljuj kasneje")
+    val discardRoundAction get() = tr("Discard round", "Zavrzi krog")
+    val cantBeUndone get() = tr("Can't be undone", "Tega ni mogoče razveljaviti")
+    val discardTitle get() = tr("Discard this round?", "Zavržem ta krog?")
+    val discardBody get() = tr(
+        "Every score in it is thrown away, on this phone and for the group. This can't be undone.",
+        "Vsi rezultati v njem bodo zavrženi, na tem telefonu in za skupino. Tega ni mogoče razveljaviti."
+    )
+
+    // Fixing a saved hole (the scorecard sheet)
+    /** "after 8 holes" / "po 8 luknjah" (locative: po 1 luknji, po 2+ luknjah). */
+    fun afterHoles(n: Int) = tr("after ${holes(n)}", if (Math.floorMod(n, 100) == 1) "po $n luknji" else "po $n luknjah")
+    val closeScorecard get() = tr("Close scorecard", "Zapri kartico")
+    fun fixTitle(name: String, hole: Int) = tr("$name · hole $hole", "$name · luknja $hole")
+    val saveFix get() = tr("Save fix", "Shrani popravek")
+    val fixNote get() = tr("Fixing a hole never touches the others.", "Popravek ene luknje ne spremeni drugih.")
+    val tapToFix get() = tr("Tap a saved hole to fix it.", "Tapni shranjeno luknjo, da jo popraviš.")
+
+    // Finish review
+    val finishTitle get() = tr("Finish the round?", "Zaključiš krog?")
+    fun playedOf(played: Int, total: Int) = tr("$played of $total played", "odigranih $played od $total")
+    val courseRecordChip get() = tr("Record", "Rekord")
+    fun lastHoleLine(hole: Int, par: Int) = tr("Last hole · $hole · par $par", "Zadnja luknja · $hole · par $par")
+    val savingShares get() = tr("Saving shares the round with your group.", "Ob shranjevanju se krog deli s skupino.")
+    val saveRound get() = tr("Save round", "Shrani krog")
+    fun backToHole(hole: Int) = tr("Back to hole $hole", "Nazaj na luknjo $hole")
+    val fullScorecard get() = tr("Full scorecard", "Celotna kartica")
+
+    // Ace confirmation
+    fun aceTitle(name: String) = tr("Ace for $name?", "As za $name?")
+    fun aceBody(hole: Int, meters: Int) = tr(
+        "Hole $hole${if (meters > 0) " · $meters m" else ""}. Confirm and it goes in the book — and the ace pot.",
+        "Luknja $hole${if (meters > 0) " · $meters m" else ""}. Potrdi in zapiše se v zgodovino — in v blagajno za as."
+    )
+    val aceYes get() = tr("Yes — ace!", "Ja — as!")
+    val aceOops get() = tr("Oops, fix it", "Ups, popravi")
+
+    // A new round while one is unfinished
+    val unfinishedTitle get() = tr("Unfinished round", "Nedokončan krog")
+    fun unfinishedBody(course: String, hole: Int, total: Int) = tr(
+        "$course, hole $hole of $total is still open. Starting a new round throws it away.",
+        "$course, luknja $hole od $total, še ni končan. Z novim krogom ga zavržeš."
+    )
+    val resumeInstead get() = tr("Resume that round", "Nadaljuj ta krog")
+    val discardAndStart get() = tr("Discard and start new", "Zavrzi in začni novega")
 
     // ── Crew tab ─────────────────────────────────────────────────────────
     val crew get() = tr("Crew", "Ekipa")

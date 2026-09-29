@@ -7,7 +7,13 @@ import android.net.NetworkCapabilities
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.discgolf.ljubljana.data.*
+import com.discgolf.ljubljana.data.stats.AcePot
+import com.discgolf.ljubljana.data.stats.FunText
+import com.discgolf.ljubljana.data.stats.Moment
 import com.discgolf.ljubljana.data.stats.StatsEngine
+import com.discgolf.ljubljana.data.stats.acePot
+import com.discgolf.ljubljana.data.stats.holeIntel
+import com.discgolf.ljubljana.data.stats.momentOf
 import com.discgolf.ljubljana.util.AppNightMode
 import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
@@ -42,6 +48,7 @@ data class GameState(
     val scores: Map<String, List<Int>> = emptyMap(),
     val holeScores: Map<String, Int> = emptyMap(),
     val currentHole: Int = 1,
+    val throwOrderHistory: List<List<String>> = emptyList(), // tee order per saved hole, for undo
     val challengerMode: ChallengerMode? = null, // null = normal
     val jokerHoles: List<Int> = emptyList(), // for JOKER_HOLES mode
     val playingHoles: List<HoleData> = emptyList(), // actual holes being played
@@ -156,7 +163,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             playingHoles = s.playingHoles,
             halfRound = s.halfRound,
             predictions = s.predictions,
-            savedAt = System.currentTimeMillis()
+            savedAt = System.currentTimeMillis(),
+            throwOrderHistory = s.throwOrderHistory
         ))
     }
 
@@ -175,6 +183,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             playingHoles = g.playingHoles,
             halfRound = g.halfRound,
             predictions = g.predictions,
+            throwOrderHistory = g.throwOrderHistory,
             resumable = null
         ).goTo(Screen.PLAY)
     }
@@ -546,7 +555,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         _state.value = s.copy(
             throwOrder = units,
-            scores = units.associateWith { emptyList() }
+            scores = units.associateWith { emptyList() },
+            throwOrderHistory = emptyList()
         ).goTo(Screen.ORDER)
     }
 
@@ -570,108 +580,170 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val par = s.playingHoles[0].par
         _state.value = s.copy(
             currentHole = 1,
-            holeScores = s.throwOrder.associateWith { par }
+            holeScores = s.throwOrder.associateWith { par },
+            throwOrderHistory = emptyList()
         ).goTo(Screen.PLAY)
         persistActiveGame()
     }
 
-    fun continueToHole() {
-        _state.value = _state.value.goTo(Screen.PLAY, Nav.REPLACE)
-    }
+    // ── The hole screen ──────────────────────────────────────────────────
+    // The rules live in data/LiveRound.kt (pure, tested); these apply them to the live state
+    // and keep the round-in-progress snapshot on disk after every change.
 
-    fun goBackToHole() {
-        val s = _state.value
-        if (s.playingHoles.isEmpty()) return
-        if (s.currentHole <= 1) return
+    private fun GameState.progress() = RoundProgress(throwOrder, scores, holeScores, currentHole, throwOrderHistory)
 
-        val revertedScores = s.throwOrder.associateWith { p ->
-            val sc = s.scores[p] ?: emptyList()
-            if (sc.isNotEmpty()) sc.dropLast(1) else sc
-        }
-
-        val prevHole = s.currentHole - 1
-        val prevHoleScores = s.throwOrder.associateWith { p ->
-            (s.scores[p] ?: emptyList()).lastOrNull() ?: s.playingHoles[prevHole - 1].par
-        }
-
-        _state.value = s.copy(
-            scores = revertedScores,
-            currentHole = prevHole,
-            holeScores = prevHoleScores
-        ).goTo(Screen.PLAY, Nav.REPLACE)
-        persistActiveGame()
-    }
+    private fun GameState.with(p: RoundProgress) = copy(
+        throwOrder = p.order, scores = p.scores, holeScores = p.entries,
+        currentHole = p.hole, throwOrderHistory = p.orderHistory
+    )
 
     fun updateHoleScore(player: String, delta: Int) {
-        val current = _state.value.holeScores[player] ?: 3
-        _state.value = _state.value.copy(
-            holeScores = _state.value.holeScores + (player to (current + delta).coerceAtLeast(1))
-        )
-        persistActiveGame()
+        val s = _state.value
+        val current = s.holeScores[player] ?: s.playingHoles.getOrNull(s.currentHole - 1)?.par ?: 3
+        setHoleScore(player, current + delta)
     }
 
-    /** Set a player's current-hole score directly (tap-to-pick entry). */
+    /** Set a player's current-hole score directly (tap-to-pick entry, a confirmed ace). */
     fun setHoleScore(player: String, value: Int) {
         _state.value = _state.value.copy(
-            holeScores = _state.value.holeScores + (player to value.coerceAtLeast(1))
+            holeScores = _state.value.holeScores + (player to value.coerceIn(1, MAX_HOLE_SCORE))
         )
         persistActiveGame()
     }
 
-    fun submitHole() {
+    /**
+     * Save the current hole and start the next one right here: the tee order re-sorts in place
+     * (best on the hole throws first). Returns the saved hole's course number, for the "saved ·
+     * undo" message; null on the last hole, which is finished through the review instead.
+     */
+    fun saveHole(): Int? {
+        val s = _state.value
+        val holes = s.playingHoles
+        if (s.currentHole !in 1 until holes.size) return null
+        val savedNumber = holes[s.currentHole - 1].number
+        _state.value = s.with(s.progress().saveHole(holes))
+        persistActiveGame()
+        return savedNumber
+    }
+
+    /**
+     * Take back the last saved hole (the undo on the "saved" message): its scores become the
+     * entries again and the tee order goes back to how it was played. Only while [afterHole] is
+     * still the current position, so a late tap can't undo a different hole.
+     */
+    fun undoLastHole(afterHole: Int) {
+        val s = _state.value
+        if (s.currentHole != afterHole) return
+        val undone = s.progress().undoLastHole(s.playingHoles) ?: return
+        _state.value = s.with(undone)
+        persistActiveGame()
+    }
+
+    /** Correct one saved hole from the scorecard; nothing else changes, not even the tee order. */
+    fun fixScore(player: String, holeIndex: Int, value: Int) {
+        val s = _state.value
+        _state.value = s.with(s.progress().fixScore(player, holeIndex, value))
+        persistActiveGame()
+    }
+
+    /** The finish review's table: every card complete, best first. */
+    fun finishLines(): List<FinishLine> {
+        val s = _state.value
+        if (s.playingHoles.isEmpty()) return emptyList()
+        return s.progress().finishLines(s.playingHoles, s.activeCourse?.name ?: "")
+    }
+
+    /**
+     * "Leave — resume later": the round stays saved on this phone, Home offers it back, and the
+     * Play tab starts fresh (a new round there asks before discarding this one).
+     */
+    fun leaveRound() {
+        persistActiveGame()
+        val saved = repo.loadActiveGame()
+        _state.value = _state.value.copy(resumable = saved)
+            .let { it.copy(nav = it.nav.resetTab(Tab.PLAY)) }
+            .goTo(Screen.HOME)
+    }
+
+    /** "Discard round": the round in progress is thrown away and Play starts fresh. */
+    fun discardRound() = newGame()
+
+    // The theme to go back to when Sun is switched off from the hole screen.
+    private var beforeSun = ThemePref.SYSTEM
+
+    /** The hole screen's sun button: Sun for glare, and back to the previous theme. */
+    fun toggleSun() {
+        val current = _state.value.themePref
+        if (current == ThemePref.HIGH_CONTRAST) {
+            setThemePref(beforeSun)
+        } else {
+            beforeSun = current
+            setThemePref(ThemePref.HIGH_CONTRAST)
+        }
+    }
+
+    /** What the group knows about the hole on the tee ("Group avg 5.1 · Your best 3 · …"). */
+    fun holeIntelLine(): String? {
+        val s = _state.value
+        val course = s.activeCourse ?: return null
+        val hole = s.playingHoles.getOrNull(s.currentHole - 1) ?: return null
+        return FunText.holeIntelLine(holeIntel(s.gameHistory, course.id, hole.number, s.primaryPlayer))
+    }
+
+    /** The banter line after the last saved hole, if anything is worth saying. */
+    fun liveBanter(): Moment? {
+        val s = _state.value
+        val course = s.activeCourse ?: return null
+        // Only a round that will count can be on record pace.
+        val courseId = if (s.challengerMode == null && s.halfRound == null) course.id else null
+        val input = s.progress().liveMoment(s.playingHoles, courseId) ?: return null
+        return momentOf(input, stats())
+    }
+
+    /** The ace pot as it stands, for the ace confirmation. */
+    fun currentAcePot(): AcePot = acePot(_state.value.gameHistory, System.currentTimeMillis())
+
+    /**
+     * "Save round" on the finish review: the last hole's entries complete every card and the
+     * round is minted as a GameRecord (only now — the review is the last chance to fix it).
+     */
+    fun finishRound() {
         val s = _state.value
         val course = s.activeCourse ?: return
         val ph = s.playingHoles
-        if (ph.isEmpty()) return
+        if (ph.isEmpty() || s.currentHole != ph.size) return
         val playingPar = ph.sumOf { it.par }
-
-        val newScores = s.throwOrder.associateWith { p ->
-            (s.scores[p] ?: emptyList()) + (s.holeScores[p] ?: 3)
-        }
-
-        if (s.currentHole >= ph.size) {
-            val now = System.currentTimeMillis()
-            val record = GameRecord(
-                id = now,
-                date = SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date()),
-                courseId = course.id,
-                courseName = course.name,
-                players = s.throwOrder.map { p ->
-                    val sc = newScores[p] ?: emptyList()
-                    val total = sc.sum()
-                    PlayerGameResult(p, sc, total, total - playingPar,
-                        RatingCalculator.calculate(sc, CourseData(name = course.name, holes = ph)))
-                },
-                challengerMode = s.challengerMode?.id,
-                halfRound = s.halfRound,
-                courseHoles = ph, // snapshot the holes exactly as played
-                social = if (s.challengerMode == null && s.halfRound == null) {
-                    val picks = s.predictions.filterValues { it.winner.isNotBlank() || it.loser.isNotBlank() }
-                    if (picks.isNotEmpty()) GameSocialData(predictions = picks) else null
-                } else null,
-                // Sync provenance: stamp the content version (= creation time) and the
-                // minting device so this round merges cleanly across phones.
-                scorecardUpdatedAt = now,
-                editSeq = 0L,
-                originDeviceId = repo.deviceId()
-            )
-            val updated = commitHistory(listOf(record) + s.gameHistory)
-            repo.clearActiveGame() // round is safely persisted as a GameRecord now
-            autoBackup() // rolling safety net after each completed game
-            _state.value = s.copy(scores = newScores, gameHistory = updated, finishedGameId = record.id).goTo(Screen.SUMMARY, Nav.RESET)
-            maybeSync() // share the finished round with the group (best-effort)
-            return
-        }
-
-        val sorted = s.throwOrder.sortedWith(
-            compareBy<String> { s.holeScores[it] ?: 99 }.thenBy { s.throwOrder.indexOf(it) }
+        val newScores = s.progress().finalScores(ph)
+        val now = System.currentTimeMillis()
+        val record = GameRecord(
+            id = now,
+            date = SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date()),
+            courseId = course.id,
+            courseName = course.name,
+            players = s.throwOrder.map { p ->
+                val sc = newScores[p] ?: emptyList()
+                val total = sc.sum()
+                PlayerGameResult(p, sc, total, total - playingPar,
+                    RatingCalculator.calculate(sc, CourseData(name = course.name, holes = ph)))
+            },
+            challengerMode = s.challengerMode?.id,
+            halfRound = s.halfRound,
+            courseHoles = ph, // snapshot the holes exactly as played
+            social = if (s.challengerMode == null && s.halfRound == null) {
+                val picks = s.predictions.filterValues { it.winner.isNotBlank() || it.loser.isNotBlank() }
+                if (picks.isNotEmpty()) GameSocialData(predictions = picks) else null
+            } else null,
+            // Sync provenance: stamp the content version (= creation time) and the
+            // minting device so this round merges cleanly across phones.
+            scorecardUpdatedAt = now,
+            editSeq = 0L,
+            originDeviceId = repo.deviceId()
         )
-        val nextHole = s.currentHole + 1
-        _state.value = s.copy(
-            scores = newScores, throwOrder = sorted, currentHole = nextHole,
-            holeScores = sorted.associateWith { ph[nextHole - 1].par }
-        ).goTo(Screen.ORDER_NEXT, Nav.REPLACE)
-        persistActiveGame()
+        val updated = commitHistory(listOf(record) + s.gameHistory)
+        repo.clearActiveGame() // round is safely persisted as a GameRecord now
+        autoBackup() // rolling safety net after each completed game
+        _state.value = s.copy(scores = newScores, gameHistory = updated, finishedGameId = record.id).goTo(Screen.SUMMARY, Nav.RESET)
+        maybeSync() // share the finished round with the group (best-effort)
     }
 
     fun newGame() {
@@ -679,7 +751,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.copy(
             activeCourse = null, players = emptyList(),
             throwOrder = emptyList(), scores = emptyMap(), holeScores = emptyMap(),
-            currentHole = 1, selectedGame = null, editingCourse = null,
+            currentHole = 1, throwOrderHistory = emptyList(), selectedGame = null, editingCourse = null,
             challengerMode = null, jokerHoles = emptyList(),
             playingHoles = emptyList(), halfRound = null,
             selectedPlayer = null, statsCourseId = null, h2hOpponent = null,

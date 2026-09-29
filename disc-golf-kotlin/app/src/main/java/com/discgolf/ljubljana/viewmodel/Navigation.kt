@@ -35,7 +35,7 @@ internal val Tab.root: Screen
 internal val Screen.homeTab: Tab?
     get() = when (this) {
         Screen.HOME, Screen.SETTINGS -> Tab.HOME
-        Screen.SELECT_COURSE, Screen.GAME_MODE, Screen.SETUP, Screen.ORDER, Screen.ORDER_NEXT,
+        Screen.SELECT_COURSE, Screen.GAME_MODE, Screen.SETUP, Screen.ORDER,
         Screen.PLAY, Screen.SUMMARY -> Tab.PLAY
         Screen.LEADERBOARD, Screen.HISTORY, Screen.SEASON_WRAPPED -> Tab.STATS
         Screen.CREW -> Tab.CREW
@@ -44,11 +44,11 @@ internal val Screen.homeTab: Tab?
     }
 
 /**
- * Whether the bottom bar shows on a screen. Not while a round is being played (tee order, hole,
- * between holes: the round has its own way out) and not on the full-bleed Wrapped poster.
+ * Whether the bottom bar shows on a screen. Not while a round is being played (the tee order
+ * and the hole screen: the round has its own way out) and not on the full-bleed Wrapped poster.
  */
 internal val Screen.showsBottomBar: Boolean
-    get() = this != Screen.ORDER && this != Screen.ORDER_NEXT && this != Screen.PLAY && this != Screen.SEASON_WRAPPED
+    get() = this != Screen.ORDER && this != Screen.PLAY && this != Screen.SEASON_WRAPPED
 
 /**
  * What a screen shows, for the screens that show one particular thing: whose profile, which
@@ -127,13 +127,12 @@ internal sealed interface BackStep {
 
 /**
  * System back and every on-screen back arrow, as one pure rule so each case is tested. The round
- * keeps its own rules: between holes, and on the hole screen after hole 1, the screen asks
- * before undoing a hole; on hole 1 back returns to the tee order. From the match report back
- * goes Home and the Play tab starts over, so the next Play tap sets up a new round instead of
- * showing the old report. Everything else pops (see [TabNav.back]).
+ * keeps its own rules: after hole 1 the hole screen handles back itself (it offers to leave the
+ * round); on hole 1 back returns to the tee order. From the match report back goes Home and
+ * the Play tab starts over, so the next Play tap sets up a new round instead of showing the old
+ * report. Everything else pops (see [TabNav.back]).
  */
 internal fun TabNav.backFrom(currentHole: Int): BackStep = when (screen) {
-    Screen.ORDER_NEXT -> BackStep.ScreenHandlesIt
     Screen.PLAY ->
         if (currentHole > 1) BackStep.ScreenHandlesIt
         else BackStep.To(if (stack.any { it.screen == Screen.ORDER }) go(Screen.ORDER) else go(Screen.ORDER, Nav.REPLACE))

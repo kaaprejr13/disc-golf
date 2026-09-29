@@ -96,6 +96,23 @@ import kotlinx.coroutines.delay
 @Composable
 fun SelectCourseScreen(vm: GameViewModel) {
     val state by vm.state.collectAsState()
+    // A course tapped while an unfinished round is saved: asks resume-or-discard first, so a
+    // new round never silently throws the old one away.
+    var startingOver by remember { mutableStateOf<CourseData?>(null) }
+    val unfinished = state.resumable
+    startingOver?.let { course ->
+        if (unfinished != null) {
+            DestructiveConfirmDialog(
+                title = S.unfinishedTitle,
+                body = S.unfinishedBody(unfinished.activeCourse.name, unfinished.currentHole, unfinished.playingHoles.size),
+                confirmLabel = S.discardAndStart,
+                onConfirm = { startingOver = null; vm.discardResumable(); vm.selectCourse(course) },
+                onDismiss = { startingOver = null },
+                safeLabel = S.resumeInstead,
+                onSafe = { startingOver = null; vm.resumeGame() },
+            )
+        }
+    }
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.chooseCourse) },
@@ -117,7 +134,10 @@ fun SelectCourseScreen(vm: GameViewModel) {
             } else {
                 state.courses.forEach { course ->
                     val gc = state.gameHistory.count { it.courseId == course.id }
-                    ElevatedCard(onClick = { vm.selectCourse(course) }, modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(
+                        onClick = { if (unfinished != null) startingOver = course else vm.selectCourse(course) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
                         Column(Modifier.padding(20.dp)) {
                             Text(course.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(6.dp))

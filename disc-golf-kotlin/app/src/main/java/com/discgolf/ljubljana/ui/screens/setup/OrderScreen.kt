@@ -91,59 +91,26 @@ import java.util.Locale
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
+/** The tee order before hole 1 (and the podium predictions). After that the hole screen re-sorts it in place. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OrderScreen(vm: GameViewModel, isNext: Boolean) {
+fun OrderScreen(vm: GameViewModel) {
     val state by vm.state.collectAsState()
-    val course = state.activeCourse ?: return
-    val rankings = remember(state.scores) { vm.getRankings() }
-    val parSoFar = if (isNext) vm.parUpTo(state.currentHole - 1) else 0
-    var confirmBack by remember { mutableStateOf(false) }
-    // Between holes, "back" means "fix the hole I just entered" — ask first, and never let the
-    // system back gesture skip ahead to the next hole.
-    BackHandler(enabled = isNext) { confirmBack = true }
-    if (confirmBack && isNext) {
-        val ph = state.playingHoles
-        val prev = ph.getOrNull(state.currentHole - 2)?.number ?: (state.currentHole - 1)
-        val next = ph.getOrNull(state.currentHole - 1)?.number ?: state.currentHole
-        DestructiveConfirmDialog(
-            title = S.backToHoleTitle(prev), body = S.backToHoleBody(prev, next), confirmLabel = S.goBack,
-            onConfirm = { confirmBack = false; vm.goBackToHole() },
-            onDismiss = { confirmBack = false }
-        )
-    }
+    state.activeCourse ?: return
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(if (isNext) "${S.hole} ${state.currentHole} — ${S.throwOrder}" else S.startingOrder) },
-            navigationIcon = {
-                if (isNext) {
-                    IconButton(onClick = { confirmBack = true }) { Icon(AppIcons.Back, S.back) }
-                }
-            },
+            title = { Text(S.startingOrder) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            if (isNext) {
-                Text(S.basedOnHole(state.currentHole - 1), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
-            }
             state.throwOrder.forEachIndexed { i, player ->
-                val scores = state.scores[player] ?: emptyList()
-                val lastScore = scores.lastOrNull()
                 val isFirst = i == 0
                 Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     colors = CardDefaults.cardColors(containerColor =
                     if (isFirst) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceHigh)) {
                     ListItem(
                         headlineContent = { Text(player, fontWeight = if (isFirst) FontWeight.Bold else FontWeight.Medium) },
-                        supportingContent = if (isNext && scores.isNotEmpty()) { {
-                            val total = vm.totalScore(player); val rel = total - parSoFar
-                            Text(buildString {
-                                append("${S.total}: $total (${formatRelPar(rel)})")
-                                if (lastScore != null) append(" · ${S.last}: $lastScore (${holeName(lastScore, state.playingHoles[state.currentHole - 2].par)})")
-                            })
-                        } } else null,
                         leadingContent = {
                             CircleIcon(
                                 if (isFirst) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
@@ -160,47 +127,14 @@ fun OrderScreen(vm: GameViewModel, isNext: Boolean) {
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                 }
             }
-            if (!isNext && state.challengerMode == null && state.halfRound == null && state.players.size >= 3) {
+            if (state.challengerMode == null && state.halfRound == null && state.players.size >= 3) {
                 Spacer(Modifier.height(8.dp))
                 PredictionsCard(vm, state.players, state.predictions)
             }
-            if (isNext) {
-                Spacer(Modifier.height(8.dp))
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(S.standingsAfter(state.currentHole - 1), style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
-                        rankings.forEachIndexed { i, p ->
-                            val total = vm.totalScore(p); val rel = total - parSoFar
-                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("${i + 1}.", style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(28.dp))
-                                Text(p, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                Text("$total", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.width(6.dp))
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = relParColor(rel).copy(alpha = 0.15f)
-                                ) {
-                                    Text(formatRelPar(rel), Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                        color = relParColor(rel), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
         }
-        if (isNext) {
-            TextButton(onClick = { vm.goBackToHole() },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Icon(AppIcons.Undo, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                Text(S.undoLastHole)
-            }
-        }
-        Button(onClick = { if (isNext) vm.continueToHole() else vm.startGame() },
+        Button(onClick = { vm.startGame() },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(56.dp)) {
-            Text(if (isNext) S.playHole(state.currentHole) else S.startGame, style = MaterialTheme.typography.labelLarge)
+            Text(S.startGame, style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.width(4.dp)); Icon(AppIcons.Forward, null, Modifier.size(18.dp))
         }
     }

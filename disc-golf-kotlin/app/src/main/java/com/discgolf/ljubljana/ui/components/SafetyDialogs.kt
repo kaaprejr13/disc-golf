@@ -54,10 +54,12 @@ fun DestructiveConfirmDialog(
     body: String,
     confirmLabel: String,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    safeLabel: String = S.cancel,
+    onSafe: () -> Unit = onDismiss,
 ) {
     BasicAlertDialog(onDismissRequest = onDismiss) {
-        DestructiveConfirmCard(title, body, confirmLabel, onConfirm, onDismiss)
+        DestructiveConfirmCard(title, body, confirmLabel, onConfirm, onDismiss, safeLabel = safeLabel, onSafe = onSafe)
     }
 }
 
@@ -70,6 +72,8 @@ internal fun DestructiveConfirmCard(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    safeLabel: String = S.cancel,
+    onSafe: () -> Unit = onDismiss,
 ) {
     val scheme = MaterialTheme.colorScheme
     val look = dsLook()
@@ -117,7 +121,7 @@ internal fun DestructiveConfirmCard(
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                PrimaryCta(text = S.cancel, onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+                PrimaryCta(text = safeLabel, onClick = onSafe, modifier = Modifier.fillMaxWidth())
                 TextButton(
                     onClick = onConfirm,
                     modifier = Modifier.fillMaxWidth().heightIn(min = Space.touchLarge),

@@ -38,7 +38,7 @@ class NavigationTest {
 
     @Test fun theBarHidesOnlyInTheRoundAndOnThePoster() {
         val hidden = Screen.entries.filterNot { it.showsBottomBar }.toSet()
-        assertEquals(setOf(ORDER, ORDER_NEXT, PLAY, SEASON_WRAPPED), hidden)
+        assertEquals(setOf(ORDER, PLAY, SEASON_WRAPPED), hidden)
     }
 
     // ── go / select / back ─────────────────────────────────────────────────
@@ -106,15 +106,16 @@ class NavigationTest {
     @Test fun roundFlowStaysInPlayAndDoesNotGrowPerHole() {
         assertEquals(Tab.PLAY, round.tab)
         assertEquals(listOf(SELECT_COURSE, GAME_MODE, SETUP, ORDER, PLAY), round.screens)
-        val next = round.go(ORDER_NEXT, Nav.REPLACE).go(PLAY, Nav.REPLACE)
+        // Holes are saved on the hole screen itself: the stack doesn't change from hole to hole.
+        val next = round.go(PLAY, Nav.REPLACE)
         assertEquals(round.screens, next.screens)
         val done = next.go(SUMMARY, Nav.RESET)
         assertEquals(listOf(SELECT_COURSE, SUMMARY), done.screens)
     }
 
     @Test fun backMidRoundIsTheScreensToAsk() {
-        assertEquals(BackStep.ScreenHandlesIt, round.go(ORDER_NEXT, Nav.REPLACE).backFrom(currentHole = 5))
         assertEquals(BackStep.ScreenHandlesIt, round.backFrom(currentHole = 2))
+        assertEquals(BackStep.ScreenHandlesIt, round.backFrom(currentHole = 18))
         assertFalse(round.shellTakesBack(currentHole = 2))
     }
 

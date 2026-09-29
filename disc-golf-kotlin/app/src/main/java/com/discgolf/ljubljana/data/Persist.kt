@@ -81,7 +81,8 @@ fun ActiveGame.normalized(): ActiveGame = ActiveGame(
     playingHoles = cleanList(playingHoles),
     halfRound = halfRound,
     predictions = cleanMap(predictions).mapValues { it.value.normalized() },
-    savedAt = savedAt
+    savedAt = savedAt,
+    throwOrderHistory = cleanList(throwOrderHistory).map { cleanList(it) }
 )
 
 fun BackupData.normalized(): BackupData = BackupData(

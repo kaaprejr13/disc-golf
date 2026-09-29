@@ -154,7 +154,10 @@ data class ActiveGame(
     val playingHoles: List<HoleData> = emptyList(),
     val halfRound: String? = null,
     val predictions: Map<String, PodiumPick> = emptyMap(),
-    val savedAt: Long = 0L
+    val savedAt: Long = 0L,
+    // The tee order each saved hole was played in, so undoing a hole puts the order back.
+    // Device-local like the rest of the round in progress; empty in rounds saved before it.
+    val throwOrderHistory: List<List<String>> = emptyList()
 ) {
     /** Holes completed so far (the working current hole isn't committed yet). */
     val holesCompleted: Int get() = scores.values.firstOrNull()?.size ?: 0
@@ -210,7 +213,7 @@ data class PlayerStats(
 
 enum class Screen {
     HOME, SETTINGS, MANAGE_COURSES, EDIT_COURSE, MANAGE_PLAYERS, TRASH,
-    SELECT_COURSE, GAME_MODE, SETUP, ORDER, ORDER_NEXT, PLAY, SUMMARY, HISTORY, GAME_DETAIL,
+    SELECT_COURSE, GAME_MODE, SETUP, ORDER, PLAY, SUMMARY, HISTORY, GAME_DETAIL,
     PLAYER_DETAIL, COURSE_STATS, LEADERBOARD, HEAD_TO_HEAD, SEASON_WRAPPED,
     /** The Crew tab's list of players. */
     CREW
