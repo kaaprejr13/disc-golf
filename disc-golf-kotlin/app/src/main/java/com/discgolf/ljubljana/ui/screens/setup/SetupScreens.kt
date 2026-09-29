@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.discgolf.ljubljana.data.*
+import com.discgolf.ljubljana.ui.LocalAtTabRoot
 import com.discgolf.ljubljana.ui.charts.*
 import com.discgolf.ljubljana.ui.components.*
 import com.discgolf.ljubljana.ui.screens.course.*
@@ -98,7 +99,8 @@ fun SelectCourseScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxWidth()) {
         TopAppBar(title = { Text(S.chooseCourse) },
-            navigationIcon = { IconButton(onClick = { vm.back() }) { Icon(AppIcons.Back, S.back) } },
+            // A tab's first screen has no back arrow: the bottom bar is the way out.
+            navigationIcon = { if (!LocalAtTabRoot.current) IconButton(onClick = { vm.back() }) { Icon(AppIcons.Back, S.back) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (state.courses.isEmpty()) {

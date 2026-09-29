@@ -123,6 +123,8 @@ object AppIcons {
     /** Solid bars: the selected Stats tab, so it changes shape and not only colour. */
     val StandingsFilled: ImageVector @Composable get() = glyph(R.drawable.ic_sym_leaderboard_fill)
     val TrendUp: ImageVector @Composable get() = glyph(R.drawable.ic_sym_trending_up)
+    val TrendDown: ImageVector @Composable get() = glyph(R.drawable.ic_sym_trending_down)
+    val TrendFlat: ImageVector @Composable get() = glyph(R.drawable.ic_sym_trending_flat)
     val Crew: ImageVector @Composable get() = glyph(R.drawable.ic_sym_group)
     val CrewFilled: ImageVector @Composable get() = glyph(R.drawable.ic_sym_group_fill)
     val Person: ImageVector @Composable get() = glyph(R.drawable.ic_sym_person)

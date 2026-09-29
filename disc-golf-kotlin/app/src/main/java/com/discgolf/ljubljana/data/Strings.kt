@@ -564,6 +564,29 @@ object S {
     fun points(n: Int) = count(n, "point", "points", "točka", "točki", "točke", "točk")
     fun votes(n: Int) = count(n, "vote", "votes", "glas", "glasova", "glasovi", "glasov")
     fun beers(n: Int) = count(n, "beer", "beers", "pivo", "piva", "piva", "piv")
+    fun playersCount(n: Int) = count(n, "player", "players", "igralec", "igralca", "igralci", "igralcev")
+
+    // ── Crew tab ─────────────────────────────────────────────────────────
+    val crew get() = tr("Crew", "Ekipa")
+    val you get() = tr("You", "Ti")
+    val addPlayer get() = tr("Add player", "Dodaj igralca")
+    val sortBy get() = tr("Sort by", "Razvrsti po")
+    val sortDgr get() = "DGR"
+    val sortForm get() = tr("Form", "Forma")
+    val sortRounds get() = tr("Rounds", "Krogi")
+    /** "7 players · 8 rounds" under the Crew title. */
+    fun crewSummary(playerCount: Int, roundCount: Int) = "${playersCount(playerCount)} · ${rounds(roundCount)}"
+    /** "hcp 22", never split across lines (a non-breaking space). */
+    fun handicapShort(n: Int) = "hcp $n"
+    val notRatedYet get() = tr("No rated round yet", "Še brez ocenjene igre")
+    val formUp get() = tr("Form up", "Forma navzgor")
+    val formDown get() = tr("Form down", "Forma navzdol")
+    val formSteady get() = tr("Form steady", "Forma enaka")
+    val crewEmptyTitle get() = tr("Your crew lands here", "Tu bo tvoja ekipa")
+    val crewEmptyBody get() = tr(
+        "Add the people you play with and they show up here with their ratings and form.",
+        "Dodaj ljudi, s katerimi igraš, in tukaj se pokažejo z ocenami in formo."
+    )
 
     /** A finishing place as TalkBack says it: "1st place" / "1. mesto". */
     fun place(n: Int): String = tr("${n}${enOrdinalSuffix(n)} place", "$n. mesto")

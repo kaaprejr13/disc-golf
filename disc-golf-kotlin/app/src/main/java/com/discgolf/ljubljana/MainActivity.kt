@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -22,7 +23,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.discgolf.ljubljana.data.Screen
 import com.discgolf.ljubljana.ui.charts.*
 import com.discgolf.ljubljana.ui.components.*
+import com.discgolf.ljubljana.ui.AppShell
+import com.discgolf.ljubljana.ui.LocalAtTabRoot
 import com.discgolf.ljubljana.ui.screens.course.*
+import com.discgolf.ljubljana.ui.screens.crew.CrewScreen
 import com.discgolf.ljubljana.ui.screens.history.*
 import com.discgolf.ljubljana.ui.screens.home.*
 import com.discgolf.ljubljana.ui.screens.leaderboard.*
@@ -33,7 +37,11 @@ import com.discgolf.ljubljana.ui.screens.setup.*
 import com.discgolf.ljubljana.ui.screens.summary.*
 import com.discgolf.ljubljana.ui.theme.*
 import com.discgolf.ljubljana.util.*
+import com.discgolf.ljubljana.viewmodel.Dest
 import com.discgolf.ljubljana.viewmodel.GameViewModel
+import com.discgolf.ljubljana.viewmodel.Tab
+import com.discgolf.ljubljana.viewmodel.shellTakesBack
+import com.discgolf.ljubljana.viewmodel.showsBottomBar
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
@@ -67,58 +75,34 @@ fun DiscGolfApp(vm: GameViewModel = viewModel()) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // System back pops the ViewModel's back stack (screens with their own rules — mid-round
-    // Play and the between-holes order — register their own BackHandler, which wins).
-    BackHandler(enabled = state.screen != Screen.HOME) { vm.back() }
+    // System back follows the navigation rules (Navigation.kt: backFrom). Where the screen asks
+    // first — undoing a hole mid-round — this handler is off, so the screen's own is the only one
+    // listening; at Home's first screen it is off too, and Android closes the app.
+    BackHandler(enabled = state.nav.shellTakesBack(state.currentHole)) { vm.back() }
 
-    val selfScrolling = state.screen in listOf(
-        Screen.HISTORY, Screen.GAME_DETAIL, Screen.PLAYER_DETAIL, Screen.COURSE_STATS, Screen.LEADERBOARD, Screen.HEAD_TO_HEAD, Screen.SEASON_WRAPPED,
-        Screen.MANAGE_COURSES, Screen.EDIT_COURSE,
-        Screen.MANAGE_PLAYERS, Screen.TRASH,
-        Screen.GAME_MODE,
-        Screen.PLAY, Screen.ORDER, Screen.ORDER_NEXT
-    )
+    val nav = state.nav
+    // Each back-stack entry keeps its own scroll positions and sub-state while other tabs are
+    // in use, and drops them once the entry has left every stack.
+    val saved = rememberSaveableStateHolder()
+    val liveEntries = remember(nav) {
+        nav.stacks.flatMap { (tab, stack) -> stack.mapIndexed { i, dest -> entryKey(tab, i, dest) } }.toSet()
+    }
+    val known = remember { mutableSetOf<String>() }
+    LaunchedEffect(liveEntries) {
+        (known - liveEntries).forEach { saved.removeState(it) }
+        known.clear()
+        known.addAll(liveEntries)
+    }
 
     Box(Modifier.fillMaxSize()) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .then(
-                        if (!selfScrolling) Modifier.verticalScroll(rememberScrollState())
-                        else Modifier
-                    )
-                    .padding(bottom = 16.dp)
-            ) {
-                // Strings come from the global S, which Compose can't observe: rebuild the screen
-                // when the language changes (rare) instead of every screen reading state.lang.
-                key(state.lang) {
-                    when (state.screen) {
-                        Screen.HOME -> HomeScreen(vm)
-                        Screen.SETTINGS -> SettingsScreen(vm)
-                        Screen.MANAGE_COURSES -> ManageCoursesScreen(vm)
-                        Screen.EDIT_COURSE -> EditCourseScreen(vm)
-                        Screen.MANAGE_PLAYERS -> ManagePlayersScreen(vm)
-                        Screen.TRASH -> TrashScreen(vm)
-                        Screen.SELECT_COURSE -> SelectCourseScreen(vm)
-                        Screen.GAME_MODE -> GameModeScreen(vm)
-                        Screen.SETUP -> SetupScreen(vm)
-                        Screen.ORDER -> OrderScreen(vm, isNext = false)
-                        Screen.ORDER_NEXT -> OrderScreen(vm, isNext = true)
-                        Screen.PLAY -> PlayScreen(vm)
-                        Screen.SUMMARY -> SummaryScreen(vm)
-                        Screen.HISTORY -> HistoryScreen(vm)
-                        Screen.GAME_DETAIL -> GameDetailScreen(vm)
-                        Screen.PLAYER_DETAIL -> PlayerDetailScreen(vm)
-                        Screen.COURSE_STATS -> CourseStatsScreen(vm)
-                        Screen.LEADERBOARD -> LeaderboardScreen(vm)
-                        Screen.HEAD_TO_HEAD -> HeadToHeadScreen(vm)
-                        Screen.SEASON_WRAPPED -> SeasonWrappedScreen(vm)
+        AppShell(selected = nav.tab, showBar = state.screen.showsBottomBar, onSelectTab = vm::selectTab) {
+            // Strings come from the global S, which Compose can't observe: rebuild the screen
+            // when the language changes (rare) instead of every screen reading state.lang. The
+            // key sits outside the saved-state provider, so scroll positions survive it.
+            key(state.lang) {
+                saved.SaveableStateProvider(entryKey(nav.tab, nav.stack.lastIndex, nav.dest)) {
+                    CompositionLocalProvider(LocalAtTabRoot provides nav.atTabRoot) {
+                        ScreenContent(state.screen, vm)
                     }
                 }
             }
@@ -139,6 +123,52 @@ fun DiscGolfApp(vm: GameViewModel = viewModel()) {
                     .fillMaxSize()
                     .background(if (strobeOn) Color.White.copy(alpha = 0.85f) else Color.Black.copy(alpha = 0.85f))
             )
+        }
+    }
+}
+
+/** A back-stack entry's saved-state key: which tab, how deep, which screen showing what. */
+private fun entryKey(tab: Tab, depth: Int, dest: Dest): String = "${tab.name}/$depth/${dest.screen.name}/${dest.args}"
+
+/** Screens that scroll themselves (lists, pagers, the round); the rest get one scroll here. */
+private val SelfScrolling = setOf(
+    Screen.HISTORY, Screen.GAME_DETAIL, Screen.PLAYER_DETAIL, Screen.COURSE_STATS, Screen.LEADERBOARD,
+    Screen.HEAD_TO_HEAD, Screen.SEASON_WRAPPED, Screen.CREW,
+    Screen.MANAGE_COURSES, Screen.EDIT_COURSE, Screen.MANAGE_PLAYERS, Screen.TRASH,
+    Screen.GAME_MODE,
+    Screen.PLAY, Screen.ORDER, Screen.ORDER_NEXT,
+)
+
+@Composable
+private fun ScreenContent(screen: Screen, vm: GameViewModel) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(if (screen !in SelfScrolling) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+            .padding(bottom = 16.dp)
+    ) {
+        when (screen) {
+            Screen.HOME -> HomeScreen(vm)
+            Screen.SETTINGS -> SettingsScreen(vm)
+            Screen.MANAGE_COURSES -> ManageCoursesScreen(vm)
+            Screen.EDIT_COURSE -> EditCourseScreen(vm)
+            Screen.MANAGE_PLAYERS -> ManagePlayersScreen(vm)
+            Screen.TRASH -> TrashScreen(vm)
+            Screen.SELECT_COURSE -> SelectCourseScreen(vm)
+            Screen.GAME_MODE -> GameModeScreen(vm)
+            Screen.SETUP -> SetupScreen(vm)
+            Screen.ORDER -> OrderScreen(vm, isNext = false)
+            Screen.ORDER_NEXT -> OrderScreen(vm, isNext = true)
+            Screen.PLAY -> PlayScreen(vm)
+            Screen.SUMMARY -> SummaryScreen(vm)
+            Screen.HISTORY -> HistoryScreen(vm)
+            Screen.GAME_DETAIL -> GameDetailScreen(vm)
+            Screen.PLAYER_DETAIL -> PlayerDetailScreen(vm)
+            Screen.COURSE_STATS -> CourseStatsScreen(vm)
+            Screen.LEADERBOARD -> LeaderboardScreen(vm)
+            Screen.HEAD_TO_HEAD -> HeadToHeadScreen(vm)
+            Screen.SEASON_WRAPPED -> SeasonWrappedScreen(vm)
+            Screen.CREW -> CrewScreen(vm)
         }
     }
 }

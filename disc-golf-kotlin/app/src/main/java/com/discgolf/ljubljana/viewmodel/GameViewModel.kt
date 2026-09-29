@@ -31,10 +31,10 @@ enum class SyncResult { SUCCESS, FAILED, NOT_CONFIGURED, BUSY, OUTDATED }
 enum class SyncSetup { STARTED, BAD_CODE, INSECURE_URL }
 
 data class GameState(
-    val screen: Screen = Screen.HOME,
-    // Where back goes: the screens that led here, HOME first, [screen] last. Screen arguments
-    // (selectedGame, selectedPlayer, …) stay in their own fields, as before.
-    val backStack: List<Screen> = listOf(Screen.HOME),
+    // Where you are: one back stack per bottom-bar tab (see Navigation.kt). Screens still read
+    // their arguments from selectedGame / selectedPlayer / …; each stack entry also keeps its
+    // own copy, which is put back when a tab or a back step returns to it.
+    val nav: TabNav = TabNav(),
     // Game
     val activeCourse: CourseData? = null,
     val players: List<String> = emptyList(),
@@ -75,7 +75,10 @@ data class GameState(
     val syncConfigured: Boolean = false,
     val syncing: Boolean = false,
     val lastSyncedAt: Long = 0L
-)
+) {
+    /** The screen on show: the top of the selected tab's stack. */
+    val screen: Screen get() = nav.screen
+}
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val repo = GameRepository.get(application)
@@ -186,31 +189,49 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.goTo(screen)
     }
 
+    /** Open [to]; the entry remembers what it shows (the selected* fields just set by the caller). */
     private fun GameState.goTo(to: Screen, how: Nav = Nav.PUSH): GameState =
-        copy(screen = to, backStack = backStack.navigate(to, how))
+        copy(nav = nav.go(to, how, argsFor(to)))
+
+    private fun GameState.argsFor(screen: Screen): DestArgs = when (screen) {
+        Screen.PLAYER_DETAIL -> DestArgs(player = selectedPlayer)
+        Screen.GAME_DETAIL -> DestArgs(gameId = selectedGame?.id)
+        Screen.COURSE_STATS -> DestArgs(courseId = statsCourseId)
+        Screen.HEAD_TO_HEAD -> DestArgs(player = selectedPlayer, opponent = h2hOpponent)
+        else -> DestArgs()
+    }
 
     /**
-     * System back and every on-screen back arrow. Pops the stack, so a player opened from the
-     * Leaderboard goes back to the Leaderboard. The round keeps its own rules: mid-round, the
-     * Play and between-holes screens ask before undoing a hole (they handle back themselves);
-     * on hole 1 back returns to the starting order; the results screen goes home.
+     * Show [next], putting back what its top entry was showing: Stats' player page must still be
+     * Bodo after Crew opened Aleks. A round that has since been edited is shown as edited (looked
+     * up by id); one that is gone keeps the last copy the screen had.
+     */
+    private fun GameState.showing(next: TabNav): GameState {
+        val a = next.dest.args
+        return when (next.screen) {
+            Screen.PLAYER_DETAIL -> copy(nav = next, selectedPlayer = a.player ?: selectedPlayer)
+            Screen.GAME_DETAIL -> copy(nav = next, selectedGame = gameHistory.find { it.id == a.gameId } ?: selectedGame)
+            Screen.COURSE_STATS -> copy(nav = next, statsCourseId = a.courseId ?: statsCourseId)
+            Screen.HEAD_TO_HEAD -> copy(nav = next, selectedPlayer = a.player ?: selectedPlayer, h2hOpponent = a.opponent ?: h2hOpponent)
+            else -> copy(nav = next)
+        }
+    }
+
+    /** A bottom-bar tap: that tab as it was left, or its first screen when it is already selected. */
+    fun selectTab(tab: Tab) {
+        val s = _state.value
+        _state.value = s.showing(s.nav.select(tab))
+    }
+
+    /**
+     * System back and every on-screen back arrow ([backFrom] has the rules): pops within the
+     * tab, so a player opened from the table goes back to the table; a tab's first screen goes
+     * Home. Mid-round the hole and between-holes screens ask before undoing a hole themselves.
      */
     fun back() {
         val s = _state.value
-        when (s.screen) {
-            Screen.HOME -> return
-            Screen.ORDER_NEXT -> return
-            Screen.PLAY -> {
-                if (s.currentHole > 1) return
-                _state.value = if (Screen.ORDER in s.backStack) s.goTo(Screen.ORDER) else s.goTo(Screen.ORDER, Nav.REPLACE)
-                return
-            }
-            Screen.SUMMARY -> { _state.value = s.goTo(Screen.HOME); return }
-            else -> {
-                val stack = s.backStack.popped()
-                _state.value = s.copy(screen = stack.last(), backStack = stack)
-            }
-        }
+        val step = s.nav.backFrom(s.currentHole)
+        if (step is BackStep.To) _state.value = s.showing(step.nav)
     }
 
     fun setLanguage(lang: Lang) {
@@ -663,7 +684,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             playingHoles = emptyList(), halfRound = null,
             selectedPlayer = null, statsCourseId = null, h2hOpponent = null,
             resumable = null, predictions = emptyMap(), finishedGameId = null
-        ).goTo(Screen.HOME)
+        ).let { it.copy(nav = it.nav.resetTab(Tab.PLAY)) }.goTo(Screen.HOME) // the next Play tap sets up a new round
     }
 
     // ── History ──────────────────────────────────────────────────────────
