@@ -10,6 +10,8 @@ activityCompose = "1.13.0"
 work = "2.10.1"
 gson = "2.11.0"
 junit = "4.13.2"
+# Compose Preview Screenshot Testing (same pin as the Gym tracker project).
+screenshot = "0.0.1-alpha15"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -30,7 +32,9 @@ androidx-compose-material-icons-extended = { group = "androidx.compose.material"
 androidx-compose-animation = { group = "androidx.compose.animation", name = "animation" }
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+screenshot-validation-api = { group = "com.android.tools.screenshot", name = "screenshot-validation-api", version.ref = "screenshot" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+screenshot = { id = "com.android.compose.screenshot", version.ref = "screenshot" }
