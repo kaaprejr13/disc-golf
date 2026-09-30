@@ -42,14 +42,27 @@ import com.discgolf.ljubljana.viewmodel.showsBottomBar
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
+    private val pendingOpen = mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(com.discgolf.ljubljana.widget.EXTRA_OPEN)?.let { pendingOpen.value = it }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // First: it swaps the launch theme (Theme.DiscGolf.Starting) for Theme.DiscGolf, which
         // must happen before anything creates the window decor, enableEdgeToEdge included.
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        pendingOpen.value = intent?.getStringExtra(com.discgolf.ljubljana.widget.EXTRA_OPEN)
         setContent {
             val vm: GameViewModel = viewModel()
+            // A home-screen widget was tapped: go where it points, once.
+            val open = pendingOpen.value
+            LaunchedEffect(open) {
+                if (open != null) { vm.openFromWidget(open); pendingOpen.value = null }
+            }
             val themePref by vm.state.collectAsState()
             DiscGolfTheme(themePref.themePref) {
                 DiscGolfApp(vm)

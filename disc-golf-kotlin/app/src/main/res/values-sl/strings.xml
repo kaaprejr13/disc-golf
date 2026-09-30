@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_season">Kartica sezone</string>
+    <string name="widget_season_desc">Tvoje mesto na lestvici, točke, DGR in forma</string>
+    <string name="widget_round">Nadaljuj krog</string>
+    <string name="widget_round_desc">Luknja, kjer si ostal, ali začni krog</string>
+    <string name="widget_top">Top 3</string>
+    <string name="widget_top_desc">Vrh lestvice sezone</string>
+    <string name="widget_loading">Disc Golf</string>
+</resources>

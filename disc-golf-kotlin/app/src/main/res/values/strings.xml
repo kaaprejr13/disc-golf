@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget picker names and descriptions (the app's own words live in Strings.kt). -->
+    <string name="widget_season">Season card</string>
+    <string name="widget_season_desc">Your table rank, points, DGR and form</string>
+    <string name="widget_round">Resume round</string>
+    <string name="widget_round_desc">The hole you stopped on, or start a round</string>
+    <string name="widget_top">Top 3</string>
+    <string name="widget_top_desc">The top of the season table</string>
+    <string name="widget_loading">Disc Golf</string>
+</resources>

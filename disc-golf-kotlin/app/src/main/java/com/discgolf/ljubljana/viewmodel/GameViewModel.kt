@@ -150,6 +150,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         // update, or a reinstall restored from Android backup, the preference exists but the
         // system's copy doesn't yet (a repeat of the stored value is a no-op).
         AppNightMode.apply(application, _state.value.themePref)
+        publishWidgets()
         // No sync here: MainActivity's ON_START (onAppForeground) already fires one on launch,
         // and a second concurrent trigger only doubled the server's snapshot churn.
     }
@@ -185,6 +186,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             savedAt = System.currentTimeMillis(),
             throwOrderHistory = s.throwOrderHistory
         ))
+        publishWidgets()
     }
 
     /** Restore the offered interrupted round into live state and jump to the Play screen. */
@@ -210,6 +212,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** Throw away the offered interrupted round. */
     fun discardResumable() {
         repo.clearActiveGame()
+        publishWidgets()
         _state.value = _state.value.copy(resumable = null)
     }
 
@@ -267,6 +270,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         statsCache = null
         repo.saveLang(lang)
         _state.value = _state.value.copy(lang = lang)
+        publishWidgets()
     }
 
     fun setThemePref(pref: ThemePref) {
@@ -278,6 +282,48 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun setPrimaryPlayer(name: String?) {
         repo.savePrimaryPlayer(name)
         _state.value = _state.value.copy(primaryPlayer = name)
+        publishWidgets()
+    }
+
+    // ── Home-screen widgets ─────────────────────────────────────────────────
+    private var widgetJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Save the widgets' snapshot and redraw them, at most once per burst of changes (a hole
+     * saved, a round finished, a sync, the player or language changed).
+     */
+    private fun publishWidgets() {
+        widgetJob?.cancel()
+        widgetJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(400)
+            val app = getApplication<Application>()
+            val snapshot = try {
+                val s = _state.value
+                val active = repo.loadActiveGame()
+                val intel = active?.let { g ->
+                    val h = g.playingHoles.getOrNull(g.currentHole - 1) ?: return@let null
+                    FunText.holeIntelLine(holeIntel(s.gameHistory, g.activeCourse.id, h.number, s.primaryPlayer))
+                }
+                val table = stats().getSeasonTable(com.discgolf.ljubljana.data.stats.Season.of(System.currentTimeMillis()))
+                val form = s.primaryPlayer?.takeIf { it in s.savedPlayers }?.let { getPlayerDetail(it).stats.latestForm }
+                widgetSnapshot(table, s.primaryPlayer, form, active, intel, s.lang)
+            } catch (e: Exception) { return@launch }
+            com.discgolf.ljubljana.widget.WidgetStore.save(app, snapshot)
+            runCatching { com.discgolf.ljubljana.widget.WidgetStore.updateAll(app) }
+        }
+    }
+
+    /** A widget was tapped: open the season table, the paused round, or a new round. */
+    fun openFromWidget(target: String) {
+        when (target) {
+            "stats" -> openLeaderboard()
+            "resume" -> when {
+                _state.value.resumable != null -> resumeGame()
+                repo.loadActiveGame() != null && _state.value.playingHoles.isNotEmpty() -> _state.value = _state.value.goTo(Screen.PLAY)
+                else -> navigateTo(Screen.NEW_ROUND)
+            }
+            "play" -> navigateTo(Screen.NEW_ROUND)
+        }
     }
 
     // ── Home ────────────────────────────────────────────────────────────────
@@ -807,6 +853,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         val updated = commitHistory(listOf(record) + s.gameHistory)
         repo.clearActiveGame() // round is safely persisted as a GameRecord now
+        publishWidgets()
         autoBackup() // rolling safety net after each completed game
         _state.value = s.copy(scores = newScores, gameHistory = updated, finishedGameId = record.id).goTo(Screen.SUMMARY, Nav.RESET)
         maybeSync() // share the finished round with the group (best-effort)
@@ -814,6 +861,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun newGame() {
         repo.clearActiveGame()
+        publishWidgets()
         _state.value = _state.value.copy(
             activeCourse = null, players = emptyList(),
             throwOrder = emptyList(), scores = emptyMap(), holeScores = emptyMap(),
@@ -835,6 +883,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun commitHistory(history: List<GameRecord>): List<GameRecord> {
         val sorted = history.sortedByDescending { it.id }
         repo.saveHistory(sorted)
+        publishWidgets()
         return sorted
     }
 
@@ -1465,6 +1514,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!repo.applyMergedBlob(gson.toJson(merged))) return
         repo.saveLastSynced(step.version, System.currentTimeMillis())
         refreshSharedDataFromRepo()
+        publishWidgets()
     }
 
     /** Best-effort background sync when configured and online (used by opportunistic triggers). */
