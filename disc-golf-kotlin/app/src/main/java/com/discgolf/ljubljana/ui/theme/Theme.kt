@@ -85,7 +85,7 @@ fun holeName(score: Int, par: Int): String = when (score - par) {
 }
 
 /**
- * Daylight field card by day, Neon pitch by night, Sun for glare. The old Dynamic (wallpaper
+ * Daylight field card by day, Neon pitch by night, Sun for glare, Trail at dusk on request. The old Dynamic (wallpaper
  * colours) option is retired: it overrode the app's identity and the score colours, so a phone
  * that still has it stored simply follows the system, like SYSTEM.
  */
@@ -97,6 +97,7 @@ fun DiscGolfTheme(themePref: ThemePref = ThemePref.SYSTEM, content: @Composable 
         ThemePref.LIGHT -> ThemeMode.DAYLIGHT
         ThemePref.DARK -> ThemeMode.NEON
         ThemePref.HIGH_CONTRAST -> ThemeMode.SUN
+        ThemePref.TRAIL -> ThemeMode.TRAIL
         ThemePref.SYSTEM, ThemePref.DYNAMIC -> if (systemDark) ThemeMode.NEON else ThemeMode.DAYLIGHT
     }
 
@@ -126,4 +127,5 @@ internal enum class ThemeMode(val scheme: ColorScheme, val scores: ScoreColors, 
     DAYLIGHT(DaylightScheme, DaylightScores, DaylightAccents),
     NEON(NeonScheme, NeonScores, NeonAccents),
     SUN(SunScheme, SunScores, SunAccents),
+    TRAIL(TrailScheme, TrailScores, TrailAccents),
 }

@@ -226,7 +226,7 @@ enum class Screen {
  * DARK force one; HIGH_CONTRAST is "Sun", pure black for bright sunlight. DYNAMIC (wallpaper
  * colours) is retired and reads as SYSTEM; the name stays so stored settings still parse.
  */
-enum class ThemePref { SYSTEM, LIGHT, DARK, HIGH_CONTRAST, DYNAMIC }
+enum class ThemePref { SYSTEM, LIGHT, DARK, HIGH_CONTRAST, DYNAMIC, TRAIL }
 
 /** A player's record against one opponent (gross totals in shared rounds). */
 data class RivalrySummary(

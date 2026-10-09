@@ -15,10 +15,10 @@ import com.discgolf.ljubljana.data.ThemePref
  * phone, as before.
  */
 object AppNightMode {
-    /** Sun is a black-ground scheme, so it asks for the night resources like Dark does. */
+    /** Sun and Trail are dark-ground schemes, so they ask for the night resources like Dark does. */
     fun forPref(pref: ThemePref): Int = when (pref) {
         ThemePref.LIGHT -> UiModeManager.MODE_NIGHT_NO
-        ThemePref.DARK, ThemePref.HIGH_CONTRAST -> UiModeManager.MODE_NIGHT_YES
+        ThemePref.DARK, ThemePref.HIGH_CONTRAST, ThemePref.TRAIL -> UiModeManager.MODE_NIGHT_YES
         ThemePref.SYSTEM, ThemePref.DYNAMIC -> UiModeManager.MODE_NIGHT_AUTO
     }
 

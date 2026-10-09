@@ -12,6 +12,8 @@ import java.util.Locale
 //    disc-orange call to action.
 //  - Neon pitch (dark): near-black ground, green-black surfaces, one volt accent.
 //  - Sun: pure black for OLED and glare, brighter text and accent.
+//  - Trail at dusk (picked from the "New directions" canvas page): forest-green ground, cream
+//    text, one sunset-orange accent.
 // Every scheme sets EVERY surface role: Material 3 components read surfaceContainer*, and a
 // role left unset falls back to the baseline purple neutrals.
 
@@ -48,6 +50,17 @@ internal object Sun {
     val text = Color(0xFFFFFFFF)
     val text2 = Color(0xFFE0E6E0)
     val accent = Color(0xFFE4FF4A)
+}
+
+internal object Trail {
+    val ground = Color(0xFF10221A)
+    val surface = Color(0xFF18301F)
+    val raised = Color(0xFF24402F)
+    val hairline = Color(0xFF2E4A37)
+    val cream = Color(0xFFEDE6D3)
+    val text2 = Color(0xFFB8C2B0)
+    val sunset = Color(0xFFF08A4B)  // 6.8:1 on the ground
+    val mint = Color(0xFF7FD6A0)
 }
 
 internal val DaylightScheme: ColorScheme = lightColorScheme(
@@ -167,6 +180,45 @@ internal val SunScheme: ColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF262626),
 )
 
+internal val TrailScheme: ColorScheme = darkColorScheme(
+    primary = Trail.sunset,
+    onPrimary = Trail.ground,
+    primaryContainer = Color(0xFF4A2A14),
+    onPrimaryContainer = Color(0xFFFFDCC6),
+    inversePrimary = Color(0xFF9A4A16),
+    secondary = Trail.mint,
+    onSecondary = Trail.ground,
+    secondaryContainer = Trail.raised,
+    onSecondaryContainer = Trail.cream,
+    tertiary = Trail.sunset,
+    onTertiary = Trail.ground,
+    tertiaryContainer = Color(0xFF4A2A14),
+    onTertiaryContainer = Color(0xFFFFDCC6),
+    background = Trail.ground,
+    onBackground = Trail.cream,
+    surface = Trail.ground,
+    onSurface = Trail.cream,
+    surfaceVariant = Trail.raised,
+    onSurfaceVariant = Trail.text2,
+    surfaceTint = Trail.sunset,
+    inverseSurface = Trail.cream,
+    inverseOnSurface = Trail.ground,
+    error = Color(0xFFFF7A7A),
+    onError = Color(0xFF1A0004),
+    errorContainer = Color(0xFF5C1A22),
+    onErrorContainer = Color(0xFFFFD9DC),
+    outline = Color(0xFF6F8573),
+    outlineVariant = Trail.hairline,
+    scrim = Color.Black,
+    surfaceBright = Trail.hairline,
+    surfaceDim = Trail.ground,
+    surfaceContainerLowest = Color(0xFF0C1B14),
+    surfaceContainerLow = Color(0xFF142A1D),
+    surfaceContainer = Trail.surface,
+    surfaceContainerHigh = Trail.raised,
+    surfaceContainerHighest = Color(0xFF2C4A37),
+)
+
 /**
  * A DGR rating as it is shown: rounded to the two decimals on screen, by the very formatting
  * Fmt.dgr uses (float arithmetic would round a 0.945 up to 0.95 while the text reads "0.94").
@@ -262,6 +314,16 @@ internal val SunScores = ScoreColors(
     onPill = Color.Black,
 )
 
+// Bogey is amber rather than orange so it never reads as the sunset call to action.
+internal val TrailScores = ScoreColors(
+    eagle = Color(0xFF9BBEFF), eagleContainer = tint(Color(0xFF9BBEFF)),
+    birdie = Trail.mint, birdieContainer = tint(Trail.mint),
+    par = Trail.text2, parContainer = tint(Trail.text2),
+    bogey = Color(0xFFF2C14E), bogeyContainer = tint(Color(0xFFF2C14E)),
+    double = Color(0xFFFF7A7A), doubleContainer = tint(Color(0xFFFF7A7A)),
+    onPill = Trail.ground,
+)
+
 /**
  * The sticker "currencies" (achievements, streaks, the beer ledger, rivalry belts) and the
  * disc-orange call to action. Same hues in every scheme; stickers carry their own ink.
@@ -282,3 +344,4 @@ data class AccentColors(
 internal val DaylightAccents = AccentColors(cta = Daylight.cta, onCta = Color.White)
 internal val NeonAccents = AccentColors(cta = Neon.volt, onCta = Neon.ground)
 internal val SunAccents = AccentColors(cta = Sun.accent, onCta = Color.Black)
+internal val TrailAccents = AccentColors(cta = Trail.sunset, onCta = Trail.ground)

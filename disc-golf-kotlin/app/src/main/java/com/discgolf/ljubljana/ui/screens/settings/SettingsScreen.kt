@@ -126,7 +126,7 @@ fun SettingsScreen(vm: GameViewModel) {
                         CardTitle(S.language)
                         SegmentedChoice(listOf(Segment(S.english), Segment("Slovenščina")), if (state.lang == Lang.SI) 1 else 0, { vm.setLanguage(if (it == 1) Lang.SI else Lang.EN) })
                         CardTitle(S.theme, Modifier.padding(top = Space.s))
-                        val themes = listOf(ThemePref.SYSTEM to S.themeSystem, ThemePref.LIGHT to S.themeLight, ThemePref.DARK to S.themeDark, ThemePref.HIGH_CONTRAST to S.themeSun)
+                        val themes = listOf(ThemePref.SYSTEM to S.themeSystem, ThemePref.LIGHT to S.themeLight, ThemePref.DARK to S.themeDark, ThemePref.HIGH_CONTRAST to S.themeSun, ThemePref.TRAIL to S.themeTrail)
                         SegmentedChoice(themes.map { Segment(it.second) }, themes.indexOfFirst { it.first == state.themePref }.coerceAtLeast(0), { vm.setThemePref(themes[it].first) })
                         CardCaption(S.themeSunNote)
                     }

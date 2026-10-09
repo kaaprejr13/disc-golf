@@ -30,6 +30,7 @@ object S {
     val themeLight get() = tr("Light", "Svetla")
     val themeDark get() = tr("Dark", "Temna")
     val themeSun get() = tr("Sun", "Sonce")
+    val themeTrail get() = tr("Trail", "Gozd")
     val themeDynamic get() = tr("Dynamic", "Dinamična")
 
     // ── Home dashboard & primary player ──────────────────────────────────
@@ -994,7 +995,7 @@ object S {
     val peopleCourses get() = tr("People & courses", "Ljudje in igrišča")
     val dataSection get() = tr("Data", "Podatki")
     val aboutSection get() = tr("About", "O aplikaciji")
-    val themeSunNote get() = tr("Sun: extra contrast for bright sunlight", "Sonce: dodaten kontrast za močno sonce")
+    val themeSunNote get() = tr("Sun: extra contrast for bright sunlight. Trail: forest green and sunset orange, made for evening rounds.", "Sonce: dodaten kontrast za močno sonce. Gozd: gozdno zelena in sončni zahod, za večerne runde.")
     val strobeTitle get() = tr("Strobe mode", "Stroboskopski način")
     val strobeSub get() = tr("Prank mode: flashing background", "Za šalo: utripajoče ozadje")
     val strobeCaution get() = tr("Flashing lights. Keep it off around anyone who is photosensitive.", "Utripajoča svetloba. Ne vklapljaj v bližini fotosenzitivnih ljudi.")
