@@ -14,11 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.discgolf.ljubljana.data.Screen
 import com.discgolf.ljubljana.ui.components.*
@@ -74,16 +71,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun DiscGolfApp(vm: GameViewModel = viewModel()) {
     val state by vm.state.collectAsState()
-
-    // Opportunistically pull the group's latest data whenever the app comes to foreground.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) vm.onAppForeground()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
 
     // System back follows the navigation rules (Navigation.kt: backFrom). Where the screen asks
     // first — undoing a hole mid-round — this handler is off, so the screen's own is the only one

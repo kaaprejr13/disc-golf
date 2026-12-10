@@ -68,11 +68,8 @@ private fun FirstRun(theme: ThemePref, step: Int) {
             1 -> FirstRunStep(1, S.whoAreYou, S.whoAreYouBody, S.continueText, {}, S.skip, {}) {
                 WhoAreYou(listOf("Aleks", "Bodo", "Bert", "Jesse", "Ted", "Jason", "Vasko"), me = "Aleks", onPick = {})
             }
-            2 -> FirstRunStep(2, S.yourCrew, S.yourCrewBody, S.continueText, {}, S.skip, {}) {
+            else -> FirstRunStep(2, S.yourCrew, S.yourCrewBody, S.startPlaying, {}, S.skip, {}) {
                 YourCrew(listOf("Bodo", "Bert", "Jesse", "Ted"), onAdd = {})
-            }
-            else -> FirstRunStep(3, S.joinGroup, S.joinGroupBody, S.connectFinish, {}, S.playSolo, {}, ctaEnabled = false) {
-                GroupCode("", error = false, onCode = {})
             }
         }
     }
@@ -80,4 +77,4 @@ private fun FirstRun(theme: ThemePref, step: Int) {
 
 @PreviewTest @PhonePreviews @Composable fun FirstRun1() = FirstRun(ThemePref.LIGHT, 1)
 @PreviewTest @PhonePreviews @Composable fun FirstRun2() = FirstRun(ThemePref.LIGHT, 2)
-@PreviewTest @PhonePreviews @Composable fun FirstRun3Neon() = FirstRun(ThemePref.DARK, 3)
+@PreviewTest @PhonePreviews @Composable fun FirstRun2Neon() = FirstRun(ThemePref.DARK, 2)

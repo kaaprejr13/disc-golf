@@ -46,24 +46,11 @@ your friends (any messaging app / shared drive).
 
 If anyone already has a **debug-signed** build installed, the first **release-signed** APK
 won't update over it (different signing key) — they must uninstall then install the new one.
-That wipes only the local copy: once they reconnect Group Sync, their shared data merges back
-from the server. After everyone is on release-signed builds, in-place updates work normally.
-
-## Onboarding a friend
-
-1. Install the APK.
-2. Install **Tailscale** and accept your tailnet invite (one time).
-3. Open **Settings → Group Sync → paste the group code** you send them, tap **Connect**.
-
-You generate that code on your own device after setting up sync (Settings → Group Sync →
-**Copy group code**), or build it from your server URL, group id and token. The server itself
-is in [`server/`](server/README.md).
+Uninstalling deletes the app's data, so have them export a backup first (Settings → Backup &
+restore → Export) and import it after installing. After everyone is on release-signed builds,
+in-place updates work normally.
 
 ## Changing the data format (BACKUP_SCHEMA)
 
-Older builds drop fields they don't know and push the stripped data back to the group, so:
-
-1. Ship the new build WITHOUT the schema change first; wait until the server log shows every
-   phone pushing with the new version (`app=1.2`).
-2. Set `MIN_APP_VERSION` on the sync server to that version (older builds then get HTTP 426).
-3. Only then ship the build that bumps `BACKUP_SCHEMA`, and raise `MIN_APP_VERSION` again.
+A build refuses to import a backup file whose `schema` is newer than its own, so after
+bumping `BACKUP_SCHEMA` make sure anyone you swap backup files with updates too.

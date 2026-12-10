@@ -103,27 +103,6 @@ fun BackupData.normalized(): BackupData = BackupData(
     seasonGoals = cleanMap(seasonGoals)
 )
 
-/**
- * Only the data the group shares. Every device-local field goes back to its default before
- * a push, so one phone's theme, primary player or season goals never land in the group
- * file (and in everyone's server snapshots). [appVersion] is kept: the server uses it to
- * turn away pushes from builds that are too old to handle the current data.
- */
-fun BackupData.sharedOnly(): BackupData = BackupData(
-    schema = schema,
-    appVersion = appVersion,
-    courses = courses,
-    players = players,
-    history = history,
-    trash = trash,
-    playerAddedAt = playerAddedAt
-)
-
-/** True when two blobs carry the same shared data (device-local fields and stamps ignored). */
-fun BackupData.sameSharedData(other: BackupData): Boolean =
-    courses == other.courses && players == other.players && history == other.history &&
-        trash == other.trash && playerAddedAt == other.playerAddedAt
-
 // ── Parsing ────────────────────────────────────────────────────────────────
 
 /** The outcome of reading one stored JSON value. */

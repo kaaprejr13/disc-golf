@@ -31,8 +31,7 @@ data class BackupData(
     // player can be re-added and have it propagate across devices (a name is alive iff
     // its addedAt is newer than any tombstone for it). Absent on legacy => empty.
     val playerAddedAt: Map<String, Long> = emptyMap(),
-    // Device-local personalisation (schema 7). Carried by file backup/restore, but NOT by
-    // group sync — they describe this phone, not the shared group data (see applyMergedBlob).
+    // Device-local personalisation (schema 7), carried by file backup/restore.
     val themePref: String = ThemePref.SYSTEM.name,
     val primaryPlayer: String? = null,
     val remindersEnabled: Boolean = false,
@@ -57,8 +56,8 @@ data class BackupData(
 class GameRepository private constructor(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = context.getSharedPreferences("disc_golf_v2", Context.MODE_PRIVATE)
-    // This install's identity and group credentials. Kept apart from the game data so Android
-    // backup/transfer can exclude them (see res/xml/data_extraction_rules.xml).
+    // This install's identity and per-phone state. Kept apart from the game data so Android
+    // backup/transfer can exclude it (see res/xml/data_extraction_rules.xml).
     private val local = context.getSharedPreferences("device_local", Context.MODE_PRIVATE)
     private val gson = Gson()
 
@@ -250,43 +249,16 @@ class GameRepository private constructor(context: Context) {
     fun loadStrobeWarned(): Boolean = prefs.getBoolean("strobe_warned", false)
     fun saveStrobeWarned() { prefs.edit().putBoolean("strobe_warned", true).apply() }
 
-    // ── Device identity (multi-device sync) ───────────────────────────────
+    // ── Device identity ───────────────────────────────────────────────────
     /**
      * Stable per-install id, generated once and persisted. Stamped onto rounds this
-     * device mints so the merge can tell two devices' rounds apart even when their
-     * millisecond [GameRecord.id]s collide. Never synced as shared data.
+     * device mints, so rounds restored from another phone's backup can be told apart.
      */
     fun deviceId(): String {
         local.getString("device_id", null)?.let { return it }
         val id = UUID.randomUUID().toString()
         local.edit().putString("device_id", id).apply()
         return id
-    }
-
-    // ── Group sync configuration ──────────────────────────────────────────
-    fun loadSyncUrl(): String = local.getString("sync_url", "") ?: ""
-    fun loadSyncGroup(): String = local.getString("sync_group", "") ?: ""
-    fun loadSyncToken(): String = local.getString("sync_token", "") ?: ""
-    fun isSyncConfigured(): Boolean =
-        loadSyncUrl().isNotBlank() && loadSyncGroup().isNotBlank() && loadSyncToken().isNotBlank()
-
-    fun saveSyncConfig(url: String, group: String, token: String) {
-        local.edit()
-            .putString("sync_url", url.trim())
-            .putString("sync_group", group.trim())
-            .putString("sync_token", token.trim())
-            .apply()
-    }
-
-    fun clearSyncConfig() {
-        local.edit().remove("sync_url").remove("sync_group").remove("sync_token")
-            .remove("last_synced_version").remove("last_synced_at").apply()
-    }
-
-    fun loadLastSyncedAt(): Long = local.getLong("last_synced_at", 0L)
-    fun loadLastSyncedVersion(): Long = local.getLong("last_synced_version", -1L)
-    fun saveLastSynced(version: Long, at: Long) {
-        local.edit().putLong("last_synced_version", version).putLong("last_synced_at", at).apply()
     }
 
     // ── Home: first run and the "since you last looked" feed (this phone only) ──
@@ -400,37 +372,10 @@ class GameRepository private constructor(context: Context) {
     }
 
     /**
-     * Apply a MERGED blob from sync to the local store. Unlike [importJson] (a whole-store
-     * overwrite for file restore), this writes ONLY the shared data — courses, players (+
-     * their added-at intent), history and trash — and deliberately leaves device-local
-     * settings (lang/handicap/strobe) and the in-progress active_game untouched. Accepts any
-     * schema up to this build's own — older phones still sync — but refuses a blob written by
-     * a NEWER app than this one, whose unknown fields we would silently drop. Returns false on
-     * bad input.
-     */
-    fun applyMergedBlob(json: String): Boolean {
-        if (!looksLikeBackup(json)) return false
-        val backup = try { gson.fromJson(json, BackupData::class.java) } catch (e: Exception) { return false }
-            ?.normalized() ?: return false
-        val courses = backup.courses.ifEmpty { listOf(DEFAULT_COURSE) }
-        val courseMap = courses.associateBy { it.id }
-        val history = (backup.history ?: emptyList()).map { it.withRecomputedRatings(courseMap) }
-        val trash = (backup.trash ?: emptyList()).map { item ->
-            item.gameRecord?.let { item.copy(gameRecord = it.withRecomputedRatings(courseMap)) } ?: item
-        }
-        saveCourses(courses)
-        savePlayers(backup.players ?: emptyList())
-        savePlayerAddedAt(backup.playerAddedAt ?: emptyMap())
-        saveHistory(history)
-        saveTrash(trash)
-        return true
-    }
-
-    /**
      * Does this JSON actually carry a backup, judged from the raw tree before Gson gets a
      * chance to fill in defaults? Requires a numeric `schema` we understand plus at least one
-     * of the collections a real backup always writes. Used by both the file-import and the
-     * sync-apply paths, which are the only two places that overwrite the whole store.
+     * of the collections a real backup always writes. Guards file import, the only place that
+     * overwrites the whole store.
      */
     private fun looksLikeBackup(json: String): Boolean = try {
         val root = JsonParser.parseString(json).asJsonObject
@@ -461,20 +406,21 @@ class GameRepository private constructor(context: Context) {
     }
 
     /**
-     * One-time move (v1.3) of the device id and sync settings out of the backed-up prefs file.
-     * Copies what device_local doesn't have yet, then removes it from the old file.
+     * One-time move of the device id out of the backed-up prefs file into device_local, and
+     * removal of the settings left behind by older builds that had group sync, so a server
+     * address or token from such a build doesn't linger on the phone or in its backups.
      */
     private fun moveDeviceLocalKeys() {
-        val strings = listOf("device_id", "sync_url", "sync_group", "sync_token")
-        val longs = listOf("last_synced_version", "last_synced_at")
-        if ((strings + longs).none { prefs.contains(it) }) return
-        val into = local.edit()
-        strings.forEach { k -> if (prefs.contains(k) && !local.contains(k)) into.putString(k, prefs.getString(k, "")) }
-        longs.forEach { k -> if (prefs.contains(k) && !local.contains(k)) into.putLong(k, prefs.getLong(k, 0L)) }
-        into.commit() // write the copy synchronously before deleting the originals
-        val out = prefs.edit()
-        (strings + longs).forEach { out.remove(it) }
-        out.apply()
+        val legacySync = listOf("sync_url", "sync_group", "sync_token", "last_synced_version", "last_synced_at")
+        if (prefs.contains("device_id")) {
+            if (!local.contains("device_id")) {
+                // Write the copy synchronously before deleting the original.
+                local.edit().putString("device_id", prefs.getString("device_id", "")).commit()
+            }
+            prefs.edit().remove("device_id").apply()
+        }
+        if (legacySync.any { prefs.contains(it) }) prefs.edit().apply { legacySync.forEach { remove(it) } }.apply()
+        if (legacySync.any { local.contains(it) }) local.edit().apply { legacySync.forEach { remove(it) } }.apply()
     }
 
     // ── Unreadable data (quarantine) ─────────────────────────────────────
@@ -492,8 +438,8 @@ class GameRepository private constructor(context: Context) {
 
     /**
      * Keep a copy of unreadable stored JSON in app storage (idempotent by content hash, never
-     * overwritten) and, for shared data, record the problem so sync and auto-backup pause —
-     * otherwise the next sync or backup would publish the empty fallback over good copies.
+     * overwritten) and, for game data, record the problem so auto-backup pauses — otherwise
+     * the next backup would write the empty fallback over the last good copy.
      */
     private fun quarantine(key: String, corrupt: Parsed.Corrupt, blocking: Boolean = true) {
         try {
@@ -519,7 +465,7 @@ class GameRepository private constructor(context: Context) {
     fun loadErrors(): Set<String> = prefs.getStringSet(KEY_LOAD_ERRORS, emptySet()).orEmpty()
     fun hasLoadErrors(): Boolean = loadErrors().isNotEmpty()
 
-    /** The user has seen the problem and wants sync/backup back on. The quarantined copies stay. */
+    /** The user has seen the problem and wants auto-backup back on. The quarantined copies stay. */
     fun acknowledgeLoadErrors() { prefs.edit().remove(KEY_LOAD_ERRORS).apply() }
 
     /** Quarantined copies, newest name last, for sharing with whoever can repair them. */

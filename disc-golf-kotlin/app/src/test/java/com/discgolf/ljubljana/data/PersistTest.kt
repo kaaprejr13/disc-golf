@@ -67,23 +67,4 @@ class PersistTest {
         assertFalse(a.trash.single().purged)
         assertEquals(a.trash, Merge.merge(a, b, 1_000L).trash)
     }
-
-    @Test fun pushedBlobCarriesNoDeviceLocalSettings() {
-        val local = BackupData(
-            appVersion = "1.2", lang = "SI", handicapEnabled = true, strobeMode = true,
-            themePref = ThemePref.DARK.name, primaryPlayer = "Aleks", remindersEnabled = true,
-            seasonGoals = mapOf("Aleks" to SeasonGoal(20)), exportedAt = "2026-09-27T10:00:00",
-            players = listOf("Aleks")
-        )
-        val shared = local.sharedOnly()
-        val json = gson.toJson(shared)
-        assertFalse(json.contains("Aleks\",\"remindersEnabled"))
-        assertNull(shared.primaryPlayer)
-        assertEquals(emptyMap<String, SeasonGoal>(), shared.seasonGoals)
-        assertEquals(ThemePref.SYSTEM.name, shared.themePref)
-        assertEquals("", shared.exportedAt)
-        assertEquals("1.2", shared.appVersion)          // the server gates on it
-        assertEquals(listOf("Aleks"), shared.players)   // shared data survives
-        assertTrue(shared.sameSharedData(local))
-    }
 }

@@ -11,20 +11,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -43,11 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import com.discgolf.ljubljana.data.Fmt
 import com.discgolf.ljubljana.data.Lang
 import com.discgolf.ljubljana.data.S
 import com.discgolf.ljubljana.data.Screen
@@ -69,8 +63,6 @@ import com.discgolf.ljubljana.ui.components.ds.dsLook
 import com.discgolf.ljubljana.ui.theme.AppIcons
 import com.discgolf.ljubljana.ui.theme.Space
 import com.discgolf.ljubljana.viewmodel.GameViewModel
-import com.discgolf.ljubljana.viewmodel.SyncResult
-import com.discgolf.ljubljana.viewmodel.SyncSetup
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -166,14 +158,13 @@ fun SettingsScreen(vm: GameViewModel) {
                 }
 
                 Section(S.dataSection) {
+                    CardCaption(S.savedOnPhone, Modifier.padding(start = Space.l, end = Space.l, top = Space.m))
                     SettingsRow(AppIcons.Save, S.backupTitle, S.backupSub, onClick = { backupSheet = true })
                     Divider()
                     SettingsRow(AppIcons.Delete, S.trash, if (state.trash.isEmpty()) S.trashSub else "${S.items(state.trash.size)} · ${S.trashSub}", onClick = { vm.navigateTo(Screen.TRASH) })
                     Divider()
                     SettingsRow(AppIcons.EmptyTrash, S.clearAllTitle, S.clearAllSub, onClick = { clearAll = true })
                 }
-
-                Section(S.groupSyncTitle) { SyncCard(vm, onMessage = say) }
 
                 Section(S.aboutSection) {
                     Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
@@ -198,7 +189,7 @@ fun SettingsScreen(vm: GameViewModel) {
     if (clearAll) {
         DestructiveConfirmDialog(
             title = S.clearAllConfirmTitle,
-            body = if (state.syncConfigured) S.clearHistoryConfirmSynced else S.clearHistoryConfirm,
+            body = S.clearHistoryConfirm,
             confirmLabel = S.clearAllTitle,
             onConfirm = { clearAll = false; vm.clearHistory() },
             onDismiss = { clearAll = false },
@@ -263,96 +254,3 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun Divider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = Space.l))
-
-/** Connected: status, Sync now, Copy group code, Disconnect. Not yet: paste a code, or set up by hand. */
-@Composable
-private fun SyncCard(vm: GameViewModel, onMessage: (String) -> Unit) {
-    val state by vm.state.collectAsState()
-    val context = LocalContext.current
-    Column(Modifier.padding(Space.l), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                CardTitle(if (state.syncConfigured) "${S.syncConnected} · ${S.syncLastLine(relativeSince(state.lastSyncedAt))}" else S.groupSyncTitle)
-                CardCaption(S.groupSyncSub)
-            }
-            if (state.syncing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-        }
-        if (state.syncConfigured) {
-            PrimaryCta(S.syncNowAction, icon = AppIcons.Sync, enabled = !state.syncing, modifier = Modifier.fillMaxWidth(), onClick = {
-                vm.syncNow { r ->
-                    onMessage(when (r) {
-                        SyncResult.SUCCESS -> S.syncOk
-                        SyncResult.NOT_CONFIGURED -> S.syncNotConnected
-                        SyncResult.FAILED -> S.syncFailedMsg
-                        SyncResult.BUSY -> S.syncBusy
-                        SyncResult.OUTDATED -> S.syncOutdated
-                    })
-                }
-            })
-            SecondaryButton(S.syncCopyCode, icon = AppIcons.Copy, modifier = Modifier.fillMaxWidth(), onClick = {
-                vm.groupCode()?.let { copySensitive(context, S.syncCopyCode, it); onMessage(S.syncCodeCopied) }
-            })
-            SettingsRow(AppIcons.Unlink, S.syncDisconnect, S.disconnectSub, onClick = { vm.disconnectSync() })
-        } else {
-            var code by rememberSaveable { mutableStateOf("") }
-            var manual by rememberSaveable { mutableStateOf(false) }
-            var url by rememberSaveable { mutableStateOf("") }
-            var group by rememberSaveable { mutableStateOf("") }
-            var token by remember { mutableStateOf("") }
-            OutlinedTextField(value = code, onValueChange = { code = it }, label = { Text(S.syncPasteHint) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            PrimaryCta(S.syncConnect, icon = AppIcons.Link, enabled = code.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
-                // Keep the pasted code until the connection works, so a failed first try
-                // (Tailscale off) doesn't mean pasting it again.
-                val accepted = vm.configureSync(code.trim()) { r -> if (r == SyncResult.SUCCESS) code = ""; onMessage(connectMessage(r)) }
-                setupProblem(accepted)?.let(onMessage)
-            })
-            TextButton(onClick = { manual = !manual }, modifier = Modifier.fillMaxWidth()) { Text(S.syncManualSetup) }
-            if (manual) {
-                OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text(S.syncServerUrl) }, singleLine = true,
-                    placeholder = { Text("http://truenas.tailnet.ts.net:30090") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = group, onValueChange = { group = it }, label = { Text(S.syncGroupId) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = token, onValueChange = { token = it }, visualTransformation = PasswordVisualTransformation(),
-                    label = { Text(S.syncToken) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                PrimaryCta(S.syncConnect, enabled = url.isNotBlank() && group.isNotBlank() && token.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
-                    val accepted = vm.configureSyncManual(url.trim(), group.trim(), token.trim()) { r -> if (r == SyncResult.SUCCESS) manual = false; onMessage(connectMessage(r)) }
-                    setupProblem(accepted)?.let(onMessage)
-                })
-            }
-        }
-    }
-}
-
-/** Human relative time for the "last synced" line. Not reactive; recomputed on each sync. */
-internal fun relativeSince(ms: Long): String {
-    if (ms <= 0L) return S.syncNever
-    return Fmt.relativeTime(System.currentTimeMillis(), ms)
-}
-
-/** The message for the outcome of a first connection to the group server. */
-internal fun connectMessage(r: SyncResult): String = when (r) {
-    SyncResult.SUCCESS -> S.syncOk
-    SyncResult.FAILED -> S.syncConnectFailed
-    SyncResult.OUTDATED -> S.syncOutdated
-    SyncResult.BUSY -> S.syncBusy
-    SyncResult.NOT_CONFIGURED -> S.syncBadCode
-}
-
-/** Why a sync setup was refused, for a message; null when it was accepted. */
-internal fun setupProblem(r: SyncSetup): String? = when (r) {
-    SyncSetup.STARTED -> null
-    SyncSetup.BAD_CODE -> S.syncBadCode
-    SyncSetup.INSECURE_URL -> S.syncInsecureUrl
-}
-
-/**
- * Copy the group code, marked sensitive so Android 13+ doesn't show it in the clipboard
- * preview (it contains the group's token).
- */
-internal fun copySensitive(context: android.content.Context, label: String, text: String) {
-    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-    val clip = android.content.ClipData.newPlainText(label, text)
-    clip.description.extras = android.os.PersistableBundle().apply {
-        putBoolean("android.content.extra.IS_SENSITIVE", true)
-    }
-    cm.setPrimaryClip(clip)
-}

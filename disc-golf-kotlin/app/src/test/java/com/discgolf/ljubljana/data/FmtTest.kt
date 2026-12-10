@@ -200,10 +200,10 @@ class FmtTest {
         assertEquals("pred 2 letoma", Fmt.relativeTime(now, now - 800 * day))
 
         // The old per-screen helpers keep their names and now agree too.
-        assertEquals("pred 1 dnem", S.syncDaysAgo(1))
+        assertEquals("pred 1 dnem", S.daysAgo(1))
         assertEquals("pred 2 dnevoma", S.dAgo(2))
         assertEquals("pred 3 meseci", S.moAgo(3))
-        assertEquals("pred 7 min", S.syncMinutesAgo(7))
+        assertEquals("pred 7 min", S.minutesAgo(7))
     }
 
     // ── Dates ───────────────────────────────────────────────────────────────

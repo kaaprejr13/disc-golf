@@ -14,7 +14,7 @@ android {
         applicationId = "com.discgolf.ljubljana"
         minSdk = 26
         // 36: edge-to-edge and predictive back are enforced (both already handled). Not 37 yet:
-        // it adds a runtime local-network permission that Tailscale sync would need first.
+        // it changes resizability rules the phone-portrait layouts aren't ready for.
         targetSdk = 36
         // Bump versionCode on EVERY release you hand out so friends can update in place.
         versionCode = 3

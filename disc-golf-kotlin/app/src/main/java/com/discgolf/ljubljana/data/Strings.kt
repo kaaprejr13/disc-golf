@@ -97,53 +97,16 @@ object S {
     )
     val cancel get() = tr("Cancel", "Prekliči")
 
-    // ── Group Sync ───────────────────────────────────────────────────────
-    val groupSync get() = tr("Group Sync", "Skupinska sinhronizacija")
-    val groupSyncDesc get() = tr(
-        "Share games, players and courses with your group across phones",
-        "Deli igre, igralce in igrišča s skupino med telefoni"
+    // ── Local storage ────────────────────────────────────────────────────
+    /** Lower-case, for mid-sentence relative times ("updated just now"). */
+    val justNowLower get() = tr("just now", "pravkar")
+    val savedOnPhone get() = tr(
+        "Everything is saved on this phone. Use Backup & restore to move it to another phone.",
+        "Vse je shranjeno na tem telefonu. Z varnostno kopijo in obnovo ga preneseš na drug telefon."
     )
-    val syncNowAction get() = tr("Sync now", "Sinhroniziraj")
-    val syncConnect get() = tr("Connect", "Poveži")
-    val syncDisconnect get() = tr("Disconnect", "Prekini")
-    val syncPasteHint get() = tr("Paste group code", "Prilepi skupinsko kodo")
-    val syncManualSetup get() = tr("Set up manually", "Ročna nastavitev")
-    val syncServerUrl get() = tr("Server URL", "Naslov strežnika")
-    val syncGroupId get() = tr("Group", "Skupina")
-    val syncToken get() = tr("Token", "Žeton")
-    val syncConnected get() = tr("Connected", "Povezano")
-    val syncNotConnected get() = tr("Not connected", "Ni povezave")
-    val syncCopyCode get() = tr("Copy group code", "Kopiraj kodo skupine")
-    val syncCodeCopied get() = tr("Group code copied", "Koda skupine kopirana")
-    val syncOk get() = tr("Synced", "Sinhronizirano")
-    val syncFailedMsg get() = tr("Sync failed — check connection", "Sinhronizacija ni uspela — preveri povezavo")
-    val syncBusy get() = tr("Already syncing…", "Sinhronizacija že poteka …")
-    val syncOutdated get() = tr(
-        "Your group uses a newer app version — update the app to sync",
-        "Skupina uporablja novejšo različico aplikacije — posodobi aplikacijo za sinhronizacijo"
-    )
-    val syncConnectFailed get() = tr(
-        "Couldn't reach the group server — is Tailscale on?",
-        "Strežnika skupine ni mogoče doseči — je Tailscale vklopljen?"
-    )
-    val syncBadCode get() = tr("Invalid group code", "Neveljavna koda skupine")
-    val syncInsecureUrl get() = tr(
-        "That server address isn't safe for the group token — use https or a Tailscale address",
-        "Ta naslov strežnika ni varen za žeton skupine — uporabi https ali naslov Tailscale"
-    )
-    val syncNever get() = tr("never synced yet", "še ni sinhronizirano")
-    val syncJustNow get() = tr("just now", "pravkar")
-    fun syncMinutesAgo(n: Int) = minutesAgo(n.toLong())
-    fun syncHoursAgo(n: Int) = hoursAgo(n.toLong())
-    fun syncDaysAgo(n: Int) = daysAgo(n.toLong())
-    fun syncLastLine(rel: String) = tr("last synced $rel", "nazadnje sinhronizirano $rel")
     val clearHistoryConfirm get() = tr(
         "Delete all saved games on this device? They move to Trash and can be restored.",
         "Izbrišem vse shranjene igre na tej napravi? Premaknejo se v koš in jih je mogoče obnoviti."
-    )
-    val clearHistoryConfirmSynced get() = tr(
-        "Delete all saved games? With Group Sync on, this also removes them for everyone in your group.",
-        "Izbrišem vse shranjene igre? Z vključeno sinhronizacijo se odstranijo tudi vsem v skupini."
     )
 
     // ── Game Mode ──────────────────────────────────────────────────────
@@ -476,11 +439,11 @@ object S {
     val turnOn get() = tr("Turn on", "Vklopi")
     val dataProblemTitle get() = tr("Some saved data couldn't be read", "Nekaterih shranjenih podatkov ni bilo mogoče prebrati")
     val dataProblemBody get() = tr(
-        "A copy was kept safe. Group sync and automatic backups are paused so nothing gets overwritten. Send the copy to whoever set up your group, then resume.",
-        "Kopija je varno shranjena. Skupinska sinhronizacija in samodejne kopije so ustavljene, da se nič ne prepiše. Kopijo pošlji tistemu, ki je nastavil skupino, nato nadaljuj."
+        "A copy was kept safe. Automatic backups are paused so nothing gets overwritten. Share the copy if you want someone to repair it, then resume.",
+        "Kopija je varno shranjena. Samodejne kopije so ustavljene, da se nič ne prepiše. Deli kopijo, če želiš, da jo kdo popravi, nato nadaljuj."
     )
     val shareCopy get() = tr("Share the copy", "Deli kopijo")
-    val resumeSync get() = tr("Resume sync", "Nadaljuj sinhronizacijo")
+    val resumeBackups get() = tr("Resume backups", "Nadaljuj kopije")
     fun appVersionLine(v: String) = tr("Version $v", "Različica $v")
     val tapToContinue get() = tr("Tap to continue →", "Pritisni za naprej →")
     val wrapMostActive get() = tr("Most active", "Najbolj aktiven")
@@ -583,8 +546,8 @@ object S {
     val cantBeUndone get() = tr("Can't be undone", "Tega ni mogoče razveljaviti")
     val discardTitle get() = tr("Discard this round?", "Zavržem ta krog?")
     val discardBody get() = tr(
-        "Every score in it is thrown away, on this phone and for the group. This can't be undone.",
-        "Vsi rezultati v njem bodo zavrženi, na tem telefonu in za skupino. Tega ni mogoče razveljaviti."
+        "Every score in it is thrown away. This can't be undone.",
+        "Vsi rezultati v njem bodo zavrženi. Tega ni mogoče razveljaviti."
     )
 
     // Fixing a saved hole (the scorecard sheet)
@@ -601,7 +564,7 @@ object S {
     fun playedOf(played: Int, total: Int) = tr("$played of $total played", "odigranih $played od $total")
     val courseRecordChip get() = tr("Record", "Rekord")
     fun lastHoleLine(hole: Int, par: Int) = tr("Last hole · $hole · par $par", "Zadnja luknja · $hole · par $par")
-    val savingShares get() = tr("Saving shares the round with your group.", "Ob shranjevanju se krog deli s skupino.")
+    val savingShares get() = tr("The round is saved on this phone.", "Krog se shrani na ta telefon.")
     val saveRound get() = tr("Save round", "Shrani krog")
     fun backToHole(hole: Int) = tr("Back to hole $hole", "Nazaj na luknjo $hole")
     val fullScorecard get() = tr("Full scorecard", "Celotna kartica")
@@ -698,19 +661,8 @@ object S {
     val yourCrew get() = tr("Your crew", "Tvoja ekipa")
     val yourCrewBody get() = tr("Who do you usually play with? You can change this any time.", "S kom običajno igraš? To lahko kadar koli spremeniš.")
     val inYourCrew get() = tr("In your crew", "V tvoji ekipi")
-    val namesSync get() = tr("Names sync to your group's phones.", "Imena se sinhronizirajo na telefone skupine.")
     val skip get() = tr("Skip", "Preskoči")
-    val joinGroup get() = tr("Join your group", "Pridruži se skupini")
-    val joinGroupBody get() = tr(
-        "Paste the group code a friend shared to sync rounds, players and courses across phones. Needs Tailscale on.",
-        "Prilepi kodo skupine, ki ti jo je poslal prijatelj, da se krogi, igralci in igrišča sinhronizirajo med telefoni. Potreben je vklopljen Tailscale."
-    )
-    val groupCodeLabel get() = tr("Group code", "Koda skupine")
-    val paste get() = tr("Paste", "Prilepi")
-    val offlineLater get() = tr("Rounds you finish offline sync later.", "Krogi brez povezave se sinhronizirajo kasneje.")
-    val connectFinish get() = tr("Connect and finish", "Poveži in končaj")
-    val playSolo get() = tr("Not now — play solo", "Ne zdaj — igraj sam")
-    val codeNotRecognised get() = tr("That code doesn't look right — check it and paste again.", "Koda ni videti prava — preveri jo in prilepi znova.")
+    val startPlaying get() = tr("Start playing", "Začni igrati")
 
     // ── Match report ─────────────────────────────────────────────────────
     val matchReport get() = tr("Match report", "Poročilo tekme")
@@ -784,7 +736,6 @@ object S {
     fun yourSeason(year: Int) = tr("Your $year season", "Tvoja sezona $year")
     val noTableYet get() = tr("No scoring rounds this season yet.", "Ta sezona še nima krogov za lestvico.")
     fun newSince(n: Int) = tr("$n new since you last looked", "Novo od zadnjič: $n")
-    fun syncedFrom(names: String) = tr("Synced from $names", "Sinhronizirano od: $names")
     val markSeen get() = tr("Mark seen", "Označi kot videno")
     val winnersCard get() = tr("Winner's card", "Zmagovalčeva kartica")
     val newChip get() = tr("New", "Novo")
@@ -1009,11 +960,8 @@ object S {
     val backupSub get() = tr("Save to a file, or restore one", "Shrani v datoteko ali obnovi iz nje")
     val trashSub get() = tr("Deleted players, games and courses", "Izbrisani igralci, igre in igrišča")
     val clearAllTitle get() = tr("Clear all history", "Izbriši vso zgodovino")
-    val clearAllSub get() = tr("Moves all games to Trash, group-wide", "Vse igre premakne v koš, za vso skupino")
+    val clearAllSub get() = tr("Moves all games to Trash", "Vse igre premakne v koš")
     val clearAllConfirmTitle get() = tr("Clear all history?", "Izbrišem vso zgodovino?")
-    val groupSyncTitle get() = tr("Group sync", "Skupinska sinhronizacija")
-    val groupSyncSub get() = tr("Rounds, players and courses on every phone", "Krogi, igralci in igrišča na vseh telefonih")
-    val disconnectSub get() = tr("Your rounds stay on this phone", "Tvoji krogi ostanejo na tem telefonu")
     val licences get() = tr("Fonts & icons licences", "Licence pisav in ikon")
     val licencesSub get() = tr("Manrope, Barlow, Anton · SIL OFL · Material Symbols · Apache 2.0", "Manrope, Barlow, Anton · SIL OFL · Material Symbols · Apache 2.0")
     val appName get() = "Disc Golf Ljubljana"

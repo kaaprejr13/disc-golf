@@ -77,11 +77,6 @@ object AppIcons {
     /** A file coming in (backup import). */
     val Import: ImageVector @Composable get() = glyph(R.drawable.ic_sym_download)
     val Save: ImageVector @Composable get() = glyph(R.drawable.ic_sym_save)
-    val Copy: ImageVector @Composable get() = glyph(R.drawable.ic_sym_content_copy)
-    val Paste: ImageVector @Composable get() = glyph(R.drawable.ic_sym_content_paste)
-    val Link: ImageVector @Composable get() = glyph(R.drawable.ic_sym_link)
-    val Unlink: ImageVector @Composable get() = glyph(R.drawable.ic_sym_link_off)
-    val Sync: ImageVector @Composable get() = glyph(R.drawable.ic_sym_sync)
     /** Reroll the challenger / rematch. */
     val Reroll: ImageVector @Composable get() = glyph(R.drawable.ic_sym_refresh)
     val Shuffle: ImageVector @Composable get() = glyph(R.drawable.ic_sym_shuffle)

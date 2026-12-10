@@ -167,7 +167,7 @@ fun DataProblemCard(files: List<File>, onResume: () -> Unit) {
                         Text(S.shareCopy)
                     }
                 }
-                Button(onClick = onResume, modifier = Modifier.weight(1f)) { Text(S.resumeSync) }
+                Button(onClick = onResume, modifier = Modifier.weight(1f)) { Text(S.resumeBackups) }
             }
         }
     }

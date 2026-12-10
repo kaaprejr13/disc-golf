@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
@@ -63,20 +62,17 @@ import com.discgolf.ljubljana.ui.theme.AppIcons
 import com.discgolf.ljubljana.ui.theme.Manrope
 import com.discgolf.ljubljana.ui.theme.Space
 import com.discgolf.ljubljana.viewmodel.GameViewModel
-import com.discgolf.ljubljana.viewmodel.SyncSetup
 
-// First run (canvas: FirstRun-1 Who are you, FirstRun-2 Your crew, FirstRun-3 Join your group):
-// three short steps, each skippable, then Home. Shown once per phone, before the app shell.
+// First run (canvas: FirstRun-1 Who are you, FirstRun-2 Your crew): two short steps, each
+// skippable, then Home. Shown once per phone, before the app shell.
 
-private const val STEPS = 3
+private const val STEPS = 2
 
 @Composable
 fun FirstRunRoute(vm: GameViewModel) {
     val state by vm.state.collectAsState()
     var step by rememberSaveable { mutableIntStateOf(1) }
     var me by rememberSaveable { mutableStateOf(state.primaryPlayer ?: "") }
-    var code by rememberSaveable { mutableStateOf("") }
-    var codeError by rememberSaveable { mutableStateOf(false) }
 
     when (step) {
         1 -> FirstRunStep(
@@ -91,36 +87,19 @@ fun FirstRunRoute(vm: GameViewModel) {
         ) {
             WhoAreYou(players = state.savedPlayers, me = me, onPick = { me = it })
         }
-        2 -> FirstRunStep(
+        else -> FirstRunStep(
             step = 2,
             title = S.yourCrew,
             body = S.yourCrewBody,
-            cta = S.continueText,
-            onCta = { step = 3 },
+            cta = S.startPlaying,
+            onCta = { vm.finishOnboarding() },
             secondary = S.skip,
-            onSecondary = { step = 3 },
+            onSecondary = { vm.finishOnboarding() },
         ) {
             YourCrew(
                 crew = state.savedPlayers.filterNot { it == state.primaryPlayer },
                 onAdd = vm::addSavedPlayer,
             )
-        }
-        else -> FirstRunStep(
-            step = 3,
-            title = S.joinGroup,
-            body = S.joinGroupBody,
-            cta = S.connectFinish,
-            ctaEnabled = code.isNotBlank() && !state.syncConfigured,
-            onCta = {
-                when (vm.configureSync(code.trim())) {
-                    SyncSetup.STARTED -> vm.finishOnboarding()
-                    else -> codeError = true
-                }
-            },
-            secondary = S.playSolo,
-            onSecondary = { vm.finishOnboarding() },
-        ) {
-            GroupCode(code = code, error = codeError, onCode = { code = it; codeError = false })
         }
     }
 }
@@ -219,7 +198,7 @@ internal fun WhoAreYou(players: List<String>, me: String, onPick: (String) -> Un
     }
 }
 
-/** Add the people you play with; they're saved players, shared with the group. */
+/** Add the people you play with; they're saved players on this phone. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun YourCrew(crew: List<String>, onAdd: (String) -> Unit) {
@@ -247,27 +226,6 @@ internal fun YourCrew(crew: List<String>, onAdd: (String) -> Unit) {
                 crew.forEach { ToggleChip(it, selected = true, onToggle = {}) }
             }
         }
-        CardCaption(S.namesSync)
-    }
-}
-
-/** The group code field with a Paste button. */
-@Composable
-internal fun GroupCode(code: String, error: Boolean, onCode: (String) -> Unit) {
-    val clipboard = LocalClipboardManager.current
-    Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            OutlinedTextField(
-                value = code,
-                onValueChange = onCode,
-                label = { Text(S.groupCodeLabel) },
-                singleLine = true,
-                isError = error,
-                supportingText = if (error) ({ Text(S.codeNotRecognised) }) else null,
-                modifier = Modifier.weight(1f),
-            )
-            TonalButton(text = S.paste, icon = AppIcons.Paste, onClick = { clipboard.getText()?.text?.let(onCode) })
-        }
-        CardCaption(S.offlineLater)
+        CardCaption(S.savedOnPhone)
     }
 }

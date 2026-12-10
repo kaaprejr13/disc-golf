@@ -117,7 +117,7 @@ object Fmt {
         val hours = mins / 60
         val days = hours / 24
         return when {
-            mins < 1 -> S.syncJustNow
+            mins < 1 -> S.justNowLower
             mins < 60 -> S.minutesAgo(mins)
             hours < 24 -> S.hoursAgo(hours)
             days < 30 -> S.daysAgo(days)

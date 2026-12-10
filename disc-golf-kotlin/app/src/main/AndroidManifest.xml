@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Group sync talks to the user's self-hosted server (over their private Tailscale). -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- No INTERNET permission: everything is stored on the phone and the app never goes online. -->
     <!-- Optional "on this day" / inactivity reminders (user-toggled in Settings). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -16,12 +14,11 @@
         android:label="Disc Golf"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="true"
         android:theme="@style/Theme.DiscGolf">
         <!-- Launches on the splash theme; installSplashScreen() hands over to Theme.DiscGolf. -->
         <!-- configChanges="uiMode": picking a theme in Settings calls
              UiModeManager.setApplicationNightMode, which is a uiMode change. Handled here, the
-             activity isn't recreated (no blink, no second ON_START and so no extra sync); Compose
+             activity isn't recreated (no blink, no second ON_START); Compose
              reads the new Configuration, so isSystemInDarkTheme() still follows the system. -->
         <activity
             android:name=".MainActivity"

@@ -78,7 +78,6 @@ import com.discgolf.ljubljana.ui.screens.summary.*
 import com.discgolf.ljubljana.ui.theme.*
 import com.discgolf.ljubljana.util.*
 import com.discgolf.ljubljana.viewmodel.GameViewModel
-import com.discgolf.ljubljana.viewmodel.SyncResult
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
