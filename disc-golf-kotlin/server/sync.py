@@ -62,6 +62,7 @@ PORT = int(os.environ.get("PORT", "8090"))
 MAX_BODY_BYTES = int(os.environ.get("MAX_BODY_BYTES", "5000000"))
 HISTORY_KEEP = int(os.environ.get("HISTORY_KEEP", "10"))
 MIN_APP_VERSION = os.environ.get("MIN_APP_VERSION", "").strip()
+MIN_TOKEN_LEN = 16
 
 
 def _version_tuple(v):
@@ -188,6 +189,8 @@ def _const_eq(a, b):
 class Handler(BaseHTTPRequestHandler):
     server_version = "DiscGolfSync/1.0"
     protocol_version = "HTTP/1.1"
+    # Socket timeout per connection: an idle or trickling client can't pin a thread forever.
+    timeout = 30
 
     def _log(self, code, gid="-", app="-", version="-"):
         line = "%s %s group=%s status=%s app=%s version=%s" % (
@@ -307,6 +310,14 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     if not GROUP_TOKENS:
         sys.stderr.write("FATAL: set GROUP_TOKENS=\"group:token[,group2:token2]\"\n")
+        sys.exit(2)
+    weak = [g for g, t in GROUP_TOKENS.items() if len(t) < MIN_TOKEN_LEN or "CHANGE-ME" in t.upper()]
+    if weak:
+        # The example token is public (README, docker-compose.yml); refuse to serve with it.
+        sys.stderr.write(
+            "FATAL: weak or placeholder token for group(s) %s; use %d+ random characters "
+            "(e.g. python -c \"import secrets; print(secrets.token_urlsafe(32))\")\n"
+            % (",".join(sorted(weak)), MIN_TOKEN_LEN))
         sys.exit(2)
     os.makedirs(DATA_DIR, exist_ok=True)
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)

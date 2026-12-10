@@ -1473,6 +1473,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
      * 409. Never writes to the local store: that happens in [applyAccepted] on the main thread.
      */
     private fun runSync(url: String, group: String, token: String): SyncStep {
+        // Re-checked on every sync, not only at setup: a config saved by a build from before
+        // the allowlist existed could still point the token at a plain-HTTP LAN address.
+        if (!SyncUrls.isAllowed(url)) return SyncStep.Done(SyncResult.FAILED)
         val appVersion = appVersionName()
         var pulled = SyncClient.pull(url, group, token) ?: return SyncStep.Done(SyncResult.FAILED)
         repeat(4) {
