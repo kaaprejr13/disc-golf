@@ -22,6 +22,19 @@ servers.
   </tr>
 </table>
 
+## Download and install
+
+1. On your Android phone (8.0 or newer), open the
+   [latest release](https://github.com/kaaprejr13/disc-golf/releases/latest) and download
+   the `.apk` file under **Assets**.
+2. Open the downloaded file. If Android asks, allow your browser or file manager to
+   **install unknown apps**, then tap **Install**.
+3. To update later, download the new `.apk` from the same page and install it over the old
+   one. Your rounds and settings are kept.
+
+If Play Protect warns that the app is unknown, tap **More details → Install anyway**. The app
+isn't on the Play Store, so Google hasn't scanned it.
+
 ## Features
 
 - **Fast scoring.** Tee order, one tap per player per hole, live standings, and a scorecard
@@ -48,8 +61,7 @@ the other phone. The app also keeps a rolling automatic backup in its own storag
 
 ## Building
 
-Requires Android 8.0 (API 26) or newer. There are no prebuilt APKs, so build it yourself
-with Android Studio or the Gradle wrapper:
+To build it yourself, use Android Studio or the Gradle wrapper:
 
 ```powershell
 cd disc-golf-kotlin

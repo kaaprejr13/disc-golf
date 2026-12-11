@@ -17,8 +17,8 @@ android {
         // it changes resizability rules the phone-portrait layouts aren't ready for.
         targetSdk = 36
         // Bump versionCode on EVERY release you hand out so friends can update in place.
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     // Optional release signing. Drop a `keystore.properties` (see RELEASE.md) next to the
